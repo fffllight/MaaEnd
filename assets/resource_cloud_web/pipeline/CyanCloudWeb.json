@@ -89,6 +89,35 @@
             "DeliveryJobsCheckCargoFilledToMax"
         ]
     },
+    "DeliveryJobsDecideQuickTransfer": {
+        "all_of": [
+            {
+                "recognition": "Or",
+                "any_of": [
+                    "YellowConfirmButtonType1",
+                    {
+                        "recognition": "And",
+                        "all_of": [
+                            "YellowButtonBackground",
+                            {
+                                "recognition": "OCR",
+                                "roi": [
+                                    1100,
+                                    638,
+                                    120,
+                                    46
+                                ],
+                                "expected": [
+                                    "^开始运送$"
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "DeliveryJobsInCargoRedistributionBid"
+        ]
+    },
     "__DeliveryJobsCloudNextButton": {
         "desc": "装箱和满载页共用右下角下一步，各自另验页面状态",
         "recognition": "Or",
