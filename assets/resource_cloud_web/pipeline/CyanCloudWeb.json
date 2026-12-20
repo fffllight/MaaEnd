@@ -465,6 +465,74 @@
             }
         }
     },
+    "AutoCollectWulingBloodcapWulingstone1Goto1": {
+        "desc": "界石坪沿原折返通道驶出花坛，向东到路口后再转北",
+        "recognition": "And",
+        "all_of": [
+            "InWorld"
+        ],
+        "action": {
+            "param": {
+                "custom_action_param": {
+                    "path": [
+                        {
+                            "action": "ZONE",
+                            "zone_id": "Wuling_Base"
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                600.375,
+                                1545.625
+                            ]
+                        },
+                        {
+                            "action": "HEADING",
+                            "target": [
+                                604.875,
+                                1554.125
+                            ]
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                613.125,
+                                1564.875
+                            ]
+                        },
+                        {
+                            "action": "HEADING",
+                            "target": [
+                                629.625,
+                                1563.375
+                            ]
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                637.375,
+                                1563.375
+                            ]
+                        },
+                        {
+                            "action": "HEADING",
+                            "target": [
+                                642.125,
+                                1555.375
+                            ]
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                650,
+                                1404.52
+                            ]
+                        }
+                    ]
+                }
+            }
+        }
+    },
     "GiftOperatorMove": {
         "desc": "在联络台前转向，停步检查交互提示，未出现时朝台前短步接近",
         "action": {
