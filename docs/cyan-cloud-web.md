@@ -440,3 +440,55 @@ cmp "$runner" /tmp/maaend-test-home/maaend-runner.py
 - 第 2 轮合读轮转前后主日志，按 `ctrl_id` 去重，4 号触点 125/125。第 3 轮同口径 139/139，转向拒绝 0、漏捕获 0、原生截图回退 0。赠礼阶段两条 `MouseMoveResetAnchor` 未找到，拜访与出售阶段共五条 `ActionHelper` 等待报错，相关任务均成功返回。未修改这些共用逻辑。
 
 三轮均在启动前通过 `--cloudweb-view --check-agents`。最终覆盖包 38 + 28 = 66 项，逐项比对一致，源码与合并资源 schema 均通过。适配器关闭和开启两种检查均为三层资源正常，代理在线，go-service 107/52、cpp-algo 3/11。独立 runner 和测试副本 `cmp` 一致，原 runner 与线上覆盖包 SHA-256 均与基线一致。
+
+## 2026-12-20 自动采集的普通传送确认
+
+先将两轮摘要、三张截图、主日志、cpp-algo、go-service 和 on_error 复制到 `/tmp/mxu_collect_evidence/`。14:33–14:52、14:53–15:12 主进程分别为 `2294925`、`2295856`，cpp 为 `2294971`、`2295890`。只计主进程 `EventDispatcher` 的 `Node.PipelineNode.Failed`。两轮各 26 个 `recognition_timeout`，其中 21 个 `SceneAnyEnterWorld`。原始 208/84 行包含不同事件和转发。超时的 `name` 表示正在等后继的节点，动作失败看 `node_details.name`。
+
+### 首点与分类
+
+原实例 `Always`、两区稀有材料 5/13 项、普通材料空、每 6 条路线整理。第 1 轮 `AutoCollectSchedule → ScheduleEnabled → ResetFailures → ResetMidSweepStash → BeforeStashBackpack → Loop`，14:34:09 进入 `__AutoCollectValleyIVPinkBoleteDispatch → __AutoCollectValleyIVPinkBolete1Run`。`AutoCollectValleyIVPinkBolete1Start` 是包住传送的 `SubTask`，先于进图执行。上下文 12 启动 `SceneEnterWorldValleyIVTheHubRockhillPassage`，子上下文 13 如下。表中 `~` 代指 `__ScenePrivate`。
+
+| 时间 | 识别与动作 |
+| --- | --- |
+| 14:34:10–38 | `SceneEnterMapValleyIVTheHub → SceneEnterMapAny → SceneAnyEnterWorld`，一次 `~AnyExit` 后 `~AnyEnterWorldSuccess` 0.9489，`~WorldEnterMapAny` 0.9488，`~AnyEnterMapSuccess` 0.9673 |
+| 14:34:41–55 | `~MapAnyEnterMapOverview` 命中，`~MapDijiangEnterMapOverview` 0.9545，`~MapAnyEnterMapOverviewSuccess` 0.9927。切谷地后 `~MapAnyEnterMap_region01_map01_lv001_Success` 读枢纽区 0.9461，`~MapValleyIVTheHubEnterWorldAnchorWithPick` 0.9904 |
+| 14:35:03–06 | `~MapValleyIVTheHubEnterWorldValleyIVTheHubRockhillPassage` 的 MapFind 在 (528,695.1) 找到已解锁锚点 0.934839，返回框 `[638,156,1,1]`。`~MapTeleportChoose` 选协议传送点约 1.0000 |
+| 14:35:05–30 | `~MapTeleportConfirm` 14 次失败，首帧图标 0.444488，后 13 帧 0.858006。末帧 `__TeleportMapAny` 0.980325、标题 0.969953。14:35:30.708 选锚节点等待后继超时，.915 Start `action_failed`。未到 `SceneWaitLoadingExit → ~MapTeleportSuccess → AssertLocation → Goto → End`。原定位框 `[520,687,20,20]`，原路线为 NAVMESH 后 8 个 COLLECT |
+
+**共用失败**。两轮以下五条路线均通过 MapFind，`unlocked=true`。图标框均稳定在 `[1210,648,26,26]`。第 1 轮末帧分数来自嵌套识别详情，次数按两轮分列。
+
+| 路线 / 传送点 | MapFind | 确认失败次数 | 图标 | 标题 OCR |
+| --- | ---: | ---: | ---: | ---: |
+| PinkBolete1 / RockhillPassage | 0.934839 | 14 / 14 | 0.858006 | 0.969953 |
+| Kalkodendra1 / SouthernMeadows | 0.963968 | 14 / 13 | 0.858023 | 0.969747 |
+| Chrysodendra1 / PowerPlateau EvacuationZone | 0.945048 | 15 / 14 | 0.857996 | 0.998570 |
+| Auronyx1 / OriginLodespring MiningAreaClinic | 0.960479 | 15 / 14 | 0.858124 | 0.966554 |
+| Protocolith2 / SisPainting PavilionOfParting | 0.928935 | 16 / 16 | 0.858191 | 0.997061 |
+
+**点位特有问题**。没有证据支持改锚点、总览、单点 ROI 或路径。供能高地和矿脉源区虽匹配 `MapTeleportAnchorLocked.png`，`~MapTeleportAnchorLocked` 实际读到「传送」0.999838，未命中「追踪」。两张完整轮末帧均为武陵祀的画舍得亭协议传送面板，延迟浮层与右下按钮相交。谷地依据是同帧识别详情，缺独立截图。`mxu_collect_01_AutoCollect.png` 为清波寨地区总览按钮，不能充当传送正例。
+
+**继发失败和待实测项**。Kalkonyx1、武陵 RedBolete1 至 Protocolith1 共 17 条路线，以及三次中途和一次末尾整理的回舰，共 21 次卡在 `SceneAnyEnterWorld`。第 1 轮上下文 42，RedBolete1 请求 `SceneEnterWorldWulingMarkerStoneRestrictedArea → SceneEnterMapWulingMarkerStone → SceneEnterMapAny`，世界菜单 0.219913、地区发展 0.354971，仍能读到上个点的矿区医疗站文字。14:40:21 等待世界超时，未到首墩选锚。`SceneEnterWorldDijiang`、`AutoCollectMidSweepStashCheck` 的失败也沿此链上抛。上下文 80 经云游戏重进后能再开图，随后在祀的画重现相同确认故障。不能据此断定每条路线都有模板问题。
+
+### 修改边界和上游合并
+
+只改云网页 `__ScenePrivateMapTeleportConfirm.recognition.param.all_of`。保留优先 `TeleportButton` 和原帝江号回退。两轮稳定图标 0.857996–0.858191，低于 0.9，过渡首帧最高 0.444488。复用已有 `__CloudWebTeleportButton` 的地图标志和 `[1200,638,46,46]` 内 0.70 图标，不再降阈值。新增简中分支要求 `[0,0,350,65]` 读到本批路线的地区和子区，允许斜线两侧空白，同时 `[1148,638,64,46]` 读到完整「传送」。两轮五处末帧文字 0.999832–0.999851，框集中在 x=1164–1165、y=647，宽 42–45、高 26。返回图标框，沿用原点击、加载、锁定检查和世界成功校验。
+
+已有 `FailureCollectorRunTask`、`max_hit=1` 和失败汇总。14:35:30.915 首点失败，31.683 已进入下一条 Run。再缩短共用超时会影响正常跨区和加载，残留面板也会传给下一条路线。未改超时、Esc 次数或强制跳过。
+
+合并上游时重点比对普通确认的 `all_of` 数组、`TeleportButton`、`__TeleportMapAny`、两张 WhiteConfirm 模板、`box_index` 和选锚后继。数组覆盖可能静默丢掉上游新增条件。以新版原始云网页资源重建，逐项叠加分支，勿在旧合并包上累加。按新路线对应的 `InMap*` 核对地区名和分隔符。以新分辨率重采两区的选点过渡、稳定、追踪和遮挡帧，复核 OCR 框、正反例分数和模拟落点，再决定是否调整或删除回退。其它任务走同一普通确认时也可触发该分支。
+
+### 离线和单点验证
+
+隔离 HOME 从线上复制运行时和三层资源，用部署前 38 项备份加分支 28 项，核对基线与线上 66 项相同。拒绝重复键、非有限值，改后仅普通确认变化。`tools/validate_schema.py` 验证云端资源、覆盖源码、合并包和接口通过。检查加载后 96 个相关节点、163 对引用、12 个模板及四处局部 `icon`。`--cloudweb-view --check-agents` 三层 ok，两代理连接存活，go-service 107/52、cpp-algo 3/11。
+
+静帧按 runner 保存通道读取，隔离控制器在确认后截断后继，14/14 通过。原版两张末帧均未点，新版各点一次 `(1215,652)`、`(1214,665)`。各遮地区、传送文字、按钮、地图标志均零点击。清波寨地图零点击，旧帝江号 `v2_01` 仍点一次。测试副本的任务清单只为两个独立 Start 各提供一个测试入口，各仅启用对应 Start，逐项与原实例 63 项覆盖中的同名值核对，不走调度、整理或循环。三层 7409 / 29 / 66 项另用仓库校验器按 50 项分批通过。
+
+9333 空闲结束后点「知道了」和「开始游戏」。原登录有效，排队后视频 readyState=4，热身 `SceneEnterWorldDijiang` 成功。每次起跑前用该流程回舰并截图核对舰内大世界。按原始失败顺序取谷地 PinkBolete1（14:35:30）和武陵 RedBolete1（14:40:21），武陵末帧来自更晚的 Protocolith2。以下耗时计单点 runner 启动至退出，回舰另计。`--task` 即使动作失败也可能退出 0，验收看 `succeeded`、主进程动作事件及 cpp 导航结果。按键次数不等于背包净增量。
+
+- `pink1`，主进程 2299595，97.43 秒。15:36:02 普通确认图标 0.858006、标题 0.969898、传送 0.999925，15:36:15 世界 0.921128，25.554 定位通过。`AutoCollectValleyIVPinkBolete1Goto` 在设备旁 (529.75,695.72) 停滞 14469 ms，距路点 8.345337，`offroute_wedge_timeout`，0 次采集键，单点失败。4 号转向 14/14 成功，但定位首末之间 17 张截图中位 910 ms，镜头从 317.77° 只转到 30.14°，未对准 103° 路段。
+- 只将 `AutoCollectValleyIVPinkBolete1Goto`、`AutoCollectWulingRedBolete1Goto1` 和 `AutoCollectWulingRedBolete1Goto2` 加入适配器现有导航快速截图名单。均为 `MapNavigateAction`，不改转向、路径、采集键或导航外截图。仅显式 `--cloudweb-view` 生效。升级时核对三处动作名称和类型，若上游优化原生取帧，重新比较帧耗时、转向和到达结果再决定是否保留。同步测试 runner 后离线校验 9 个动作的启动及成功、失败退出，加模拟取帧异常回退，共 37/37。静帧 14/14 和代理检查复验通过。
+- `pink2`，主进程 2300779，137.65 秒，通过后停测。15:39:50 普通确认 0.858128、标题 0.969948、传送 0.999925。15:40:02 世界 0.915317，定位通过。导航 209 次定位、228 张截图中位 121 ms，4 号转向 190/190。首个「轻红柱状菌」0.998410，8 次 `AutoCollectClickKey` 成功。15:41:21 `route_tail_consumed`，23.346 `AutoCollectValleyIVPinkBolete1End`。按上下文关联按键前 `best.text` 和成功动作，8 次均为轻红柱状菌。
+- `red1`，主进程 2301510，142.58 秒，一次通过。15:43:14 首墩控制区普通确认 0.858127、标题 0.998302、传送 0.999926。30.756 世界 0.955228，41.663 和 15:44:11.931 两次 `AssertLocation` 通过。两段导航分别在 15:44:10.659、48.505 `route_tail_consumed`，共 156 次定位，首末定位间 189 张截图中位 118 ms，4 号转向 172/172。`Goto2` 配置 10 个 COLLECT 路点。实际 9 次 `AutoCollectClickKey` 成功，按键前复核为中红柱状菌 8 次（0.998882–0.999660）、萤壳虫 1 次（上下文 22，0.985321）。提示触发与路点并非一一对应，无法证明采尽。15:44:49.346 `AutoCollectWulingRedBolete1End`，两条通过路线各 0 个 `PipelineNode.Failed`。随即停测，未跑完整自动采集。
+
+**未测风险**。谷地 Kalkodendra1、Chrysodendra1、Auronyx1 和武陵 Protocolith2 有旧确认失败证据，未在新版逐点验证。谷地 Kalkonyx1 与 PinkBolete1 共用岩丘通道，后续路线不同。武陵 RubyBolete1、Vitrodendra1/2、Umbronyx1、BloodcapWulingstone1、Bloodcap1、Cosmagaric1/2、TalosCap1、BlightedJadeleaf1、FalseAggela1、CrimsonSpearleaf1、Igneosite1/2、Protocolith1 的选锚和定位仍需各自证据。上述 20 条路线未启用本次快速取帧。跨点残留面板、每 6 条路线整理及最终整理未回归。若再次失败，先分辨普通确认、世界校验和 `Goto`，再决定是否扩展标题或快速截图名单。
