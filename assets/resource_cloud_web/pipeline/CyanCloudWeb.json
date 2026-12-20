@@ -40,6 +40,84 @@
             }
         }
     },
+    "GiftOperatorMove": {
+        "desc": "抵达帝江号联络台前先转向，直线接近时识别到交互提示即停",
+        "action": {
+            "param": {
+                "custom_action_param": {
+                    "path": [
+                        {
+                            "action": "ZONE",
+                            "zone_id": "OMVBase01"
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                182.52,
+                                180.5
+                            ]
+                        },
+                        {
+                            "action": "HEADING",
+                            "target": [
+                                182.52,
+                                173.4
+                            ]
+                        },
+                        {
+                            "action": "TRIGGER",
+                            "target": [
+                                182.52,
+                                173.4
+                            ],
+                            "trigger_node": "GiftOperatorClickContact"
+                        }
+                    ]
+                }
+            }
+        }
+    },
+    "TrialOfSwordmancyConfirmTeam": {
+        "all_of": [
+            {
+                "recognition": "Or",
+                "any_of": [
+                    "YellowConfirmButtonType2",
+                    {
+                        "recognition": "And",
+                        "all_of": [
+                            "InTeam",
+                            "YellowButtonBackground",
+                            {
+                                "recognition": "TemplateMatch",
+                                "roi": [
+                                    1200,
+                                    638,
+                                    46,
+                                    46
+                                ],
+                                "template": "Common/Button/YellowConfirmButtonType2.png",
+                                "threshold": 0.85
+                            },
+                            {
+                                "recognition": "OCR",
+                                "roi": [
+                                    1120,
+                                    641,
+                                    90,
+                                    40
+                                ],
+                                "expected": [
+                                    "^开始演算$"
+                                ]
+                            }
+                        ],
+                        "box_index": 3
+                    }
+                ]
+            }
+        ]
+    },
     "TrialOfSwordmancyQuickTeleport": {
         "all_of": [
             "__CloudWebTeleportButton"
