@@ -1,0 +1,98 @@
+{
+    "__ScenePrivateMapTeleportConfirmWithSwipeAnchorClear": {
+        "recognition": {
+            "param": {
+                "all_of": [
+                    "__CloudWebTeleportButton"
+                ]
+            }
+        }
+    },
+    "TrialOfSwordmancyQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ],
+        "custom_action_param": {
+            "action": "Click",
+            "wait_node": "__CloudWebTeleportButton"
+        }
+    },
+    "__CloudWebTeleportButton": {
+        "desc": "优先原传送按钮，延迟浮层遮住图标下缘时仅在地图右下角匹配",
+        "recognition": "Or",
+        "any_of": [
+            "TeleportButton",
+            {
+                "recognition": "And",
+                "all_of": [
+                    "__TeleportMapAny",
+                    {
+                        "recognition": "TemplateMatch",
+                        "roi": [
+                            1200,
+                            638,
+                            46,
+                            46
+                        ],
+                        "template": [
+                            "Common/Button/WhiteConfirmButtonType1.png",
+                            "Common/Button/WhiteConfirmButtonType1Hover.png"
+                        ],
+                        "threshold": 0.7
+                    }
+                ],
+                "box_index": 1
+            }
+        ]
+    },
+    "DeliveryJobsSelectTypeOfGoodsToPackNextStep": {
+        "all_of": [
+            {
+                "recognition": "Or",
+                "any_of": [
+                    "YellowConfirmButtonType2",
+                    {
+                        "recognition": "And",
+                        "all_of": [
+                            "YellowButtonBackground",
+                            {
+                                "recognition": "TemplateMatch",
+                                "roi": [
+                                    1200,
+                                    640,
+                                    46,
+                                    46
+                                ],
+                                "template": "Common/Button/YellowConfirmButtonType2.png",
+                                "threshold": 0.85
+                            }
+                        ],
+                        "box_index": 1
+                    }
+                ]
+            },
+            "DeliveryJobsInCargoPackGoods"
+        ]
+    },
+    "__ScenePrivateMapOtherAreaEnterMapOverview": {
+        "recognition": {
+            "param": {
+                "roi": [
+                    1010,
+                    626,
+                    250,
+                    72
+                ],
+                "threshold": 0.77
+            }
+        }
+    },
+    "ResourceRecycleClickReminderWuling": {
+        "target": [
+            61,
+            56,
+            14,
+            9
+        ]
+    }
+}
