@@ -75,6 +75,53 @@
             }
         }
     },
+    "AutoCollectValleyIVAuronyx1Goto1": {
+        "desc": "矿区医疗站沿北行通道接近转角，先面向西侧通道再前往矿区",
+        "recognition": "And",
+        "all_of": [
+            "InWorld"
+        ],
+        "action": {
+            "param": {
+                "custom_action_param": {
+                    "path": [
+                        {
+                            "action": "ZONE",
+                            "zone_id": "ValleyIV_Base"
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                1039.27,
+                                363.99
+                            ]
+                        },
+                        {
+                            "action": "HEADING",
+                            "target": [
+                                1025.875,
+                                361.125
+                            ]
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                1007.91,
+                                362.95
+                            ]
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                994.89,
+                                367.66
+                            ]
+                        }
+                    ]
+                }
+            }
+        }
+    },
     "GiftOperatorMove": {
         "desc": "在联络台前转向，停步检查交互提示，未出现时朝台前短步接近",
         "action": {

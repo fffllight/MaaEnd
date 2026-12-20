@@ -472,7 +472,8 @@ def cloud_controller(browser, bridge):
                                 'TrialOfSwordmancyGotoTrialArena1', 'TrialOfSwordmancyGotoTrialArena2',
                                 'AutoCollectValleyIVPinkBolete1Goto',
                                 'AutoCollectValleyIVKalkodendra1Goto1', 'AutoCollectValleyIVKalkodendra1Goto2',
-                                'AutoCollectValleyIVChrysodendra1Goto',
+                                'AutoCollectValleyIVChrysodendra1Goto', 'AutoCollectValleyIVKalkonyx1Goto',
+                                'AutoCollectValleyIVAuronyx1Goto1', 'AutoCollectValleyIVAuronyx1Goto2',
                                 'AutoCollectWulingRedBolete1Goto1', 'AutoCollectWulingRedBolete1Goto2'):
                 self.active = noti_type == NotificationType.Starting
 
