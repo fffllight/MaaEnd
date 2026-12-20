@@ -492,3 +492,30 @@ cmp "$runner" /tmp/maaend-test-home/maaend-runner.py
 - `red1`，主进程 2301510，142.58 秒，一次通过。15:43:14 首墩控制区普通确认 0.858127、标题 0.998302、传送 0.999926。30.756 世界 0.955228，41.663 和 15:44:11.931 两次 `AssertLocation` 通过。两段导航分别在 15:44:10.659、48.505 `route_tail_consumed`，共 156 次定位，首末定位间 189 张截图中位 118 ms，4 号转向 172/172。`Goto2` 配置 10 个 COLLECT 路点。实际 9 次 `AutoCollectClickKey` 成功，按键前复核为中红柱状菌 8 次（0.998882–0.999660）、萤壳虫 1 次（上下文 22，0.985321）。提示触发与路点并非一一对应，无法证明采尽。15:44:49.346 `AutoCollectWulingRedBolete1End`，两条通过路线各 0 个 `PipelineNode.Failed`。随即停测，未跑完整自动采集。
 
 **未测风险**。谷地 Kalkodendra1、Chrysodendra1、Auronyx1 和武陵 Protocolith2 有旧确认失败证据，未在新版逐点验证。谷地 Kalkonyx1 与 PinkBolete1 共用岩丘通道，后续路线不同。武陵 RubyBolete1、Vitrodendra1/2、Umbronyx1、BloodcapWulingstone1、Bloodcap1、Cosmagaric1/2、TalosCap1、BlightedJadeleaf1、FalseAggela1、CrimsonSpearleaf1、Igneosite1/2、Protocolith1 的选锚和定位仍需各自证据。上述 20 条路线未启用本次快速取帧。跨点残留面板、每 6 条路线整理及最终整理未回归。若再次失败，先分辨普通确认、世界校验和 `Goto`，再决定是否扩展标题或快速截图名单。
+
+## 2026-12-20 余下 20 条路线分组单测
+
+从线上「自动采集」解析 63 项覆盖，启用 22 个 Start，扣除已通过的 PinkBolete1、RedBolete1。按动作和地区分组，组内按实例顺序。分组表是测试范围，实际执行见各组记录。
+
+| 组 | 路线 | 分组依据 |
+| --- | --- | --- |
+| A | Kalkodendra1、Chrysodendra1 | 谷地 COLLECT，均有独立旧确认失败分数 |
+| B | Kalkonyx1、Auronyx1 | 谷地 DIG，分别复用已测岩丘通道和有旧日志的矿区医疗站 |
+| C | Vitrodendra1、Vitrodendra2、Bloodcap1、Cosmagaric2、TalosCap1、BlightedJadeleaf1、FalseAggela1、CrimsonSpearleaf1 | 武陵单段 Goto，沿路 COLLECT |
+| D | RubyBolete1、BloodcapWulingstone1、Cosmagaric1 | 武陵多段，复核中间定位、转场与采集 |
+| E | Umbronyx1、Igneosite1、Igneosite2、Protocolith1、Protocolith2 | 武陵 DIG，Protocolith1 另有上索交互 |
+
+各单点从线上重新复制运行时和资源到隔离 HOME，将分支字典按节点更新到已部署的 66 项上。runner 同步到测试目录后 cmp，使用该目录的 deps。只在副本接口添加一个测试任务，解析结果严格等于目标 Start 和实例中该节点的 enabled=true。独立执行 SceneEnterWorldDijiang 回舰，用起跑截图同时复核 InWorld 和 InDijiangWorld。单点耗时从 runner 启动计到退出，不含复制、代理检查和回舰。按主进程 EventDispatcher 事件核对进世界、定位、导航、采集和 End。按 context_id 和 reco_id 关联 AutoCollectClickKey 与识别结果，DIG 则看实际攻击动作。动作次数不能证明入包数量。证据保存在临时目录 `/tmp/cy20-run/`，按路线和尝试序号分开留存。
+
+### A 组，谷地沿路采集
+
+两条 Start 分别调用 `SceneEnterWorldValleyIVTheHubSouthernMeadows` 和 `SceneEnterWorldValleyIVPowerPlateauEvacuationZone`。从对应的 `SceneEnterMapValleyIVTheHub`、`SceneEnterMapValleyIVPowerPlateau` 到 AnchorWithPick，MapFind 目标分别为 (612.8,968.1)、(649.8,382.1)。旧日志解锁得分 0.963968、0.945048，确认图标 0.858023、0.857996，地区标题 0.969747、0.998570。均在已有地图、图标、地区和「传送」联合守卫范围内。沿用普通确认、SceneWaitLoadingExit 和 MapTeleportSuccess。没有改阈值、ROI 或路径。
+
+- Kalkodendra1 两次 AssertLocation 分别接 NAVMESH 和 10 个 COLLECT。后段按 RedBolete1 同类密集路点启用快速取帧。Chrysodendra1 仅一次定位，NAVMESH 接 8 个 COLLECT，按定位框中心到各目标折线约 116.8 单位，沿用 PinkBolete1 的处理。
+- Kalkodendra1 第 1 次，进程 2303678，88.20 秒失败。起跑世界和控制枢纽 0.946358、0.925493。确认图标 0.858171、标题 0.970641、传送 0.999926，世界 0.941119。15:58:43 定位通过，首段单目标约 19.4 单位，先用原生截图。起点 (612.18,971.25) 得 0.873，镜头 17.95°，首个目标方向 235°。4 号 14/14 成功，16 帧中位 861 ms，末次 (612.00,967.57) 得 0.883，镜头 304.79°，截图仍显示休整和仓储管理。15:59:08 `Goto1` 报 `offroute_wedge_timeout`，停滞 13888 ms，距当前路点 5.714775，偏航 96.37°，采集键 0。由此仅给该短段补开快速截图。
+- Kalkodendra1 第 2 次，进程 2304323，117.32 秒通过。确认图标 0.858056、标题 0.969408、传送 0.999926，世界 0.921196。16:02:34 和 54 两次定位通过，首段从首定位到 Finished 的 50 帧中位 119.5 ms。全程 153 次定位，171 帧中位 122 ms，4 号 176/176。两段 route_tail_consumed，末次 (605.74,990.57) 得 0.860，晶化多齿叶 8 次按键成功，0.999622–0.999808。16:03:31 到 End。
+- Chrysodendra1 第 1 次，进程 2305004，166.88 秒通过。确认图标 0.858148、标题 0.998579、传送 0.999926，世界 0.914035。16:05:49 定位通过，286 次定位，306 帧中位 116 ms，4 号 330/330。末次 (712.05,373.32) 得 0.848，纯晶多齿叶 8 次按键成功，0.999571–0.999780。16:07:26 route_tail_consumed 后到 End。两条通过记录均无 PipelineNode.Failed。
+
+初版和补开 Goto1 后各验一次。严格 JSON、仓库采集与覆盖 schema、合并包和接口通过，检查 82 个节点、150 对引用。两轮各 12/12 静帧通过，两张舍得亭面板各点击一次，分别遮挡标题、传送文字、图标或地图标志后零点击，清波寨总览零点击，帝江号正例一次。快速取帧名单 9 → 10 项，逐项模拟启动、嵌套采集键、成功和失败退出。双模式代理均三层 ok，go-service 107/52、cpp-algo 3/11 均在线。
+
+合并上游时核对这三段完整动作名、MapNavigateAction 类型、定位分段和路线。仅显式 --cloudweb-view 且命中名单内动作时启用，嵌套采集识别也会取 JPEG。若分段变化或原生截图提速，按同一首段帧耗时、设备旁脱离情况、定位与按键 OCR 重新判断，删除不再需要的名单项。

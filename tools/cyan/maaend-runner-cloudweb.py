@@ -471,6 +471,8 @@ def cloud_controller(browser, bridge):
             if detail.name in ('GiftOperatorMove', 'GiftOperatorGoAheadContact',
                                 'TrialOfSwordmancyGotoTrialArena1', 'TrialOfSwordmancyGotoTrialArena2',
                                 'AutoCollectValleyIVPinkBolete1Goto',
+                                'AutoCollectValleyIVKalkodendra1Goto1', 'AutoCollectValleyIVKalkodendra1Goto2',
+                                'AutoCollectValleyIVChrysodendra1Goto',
                                 'AutoCollectWulingRedBolete1Goto1', 'AutoCollectWulingRedBolete1Goto2'):
                 self.active = noti_type == NotificationType.Starting
 
