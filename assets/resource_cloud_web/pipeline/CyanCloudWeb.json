@@ -533,6 +533,109 @@
             }
         }
     },
+    "AutoCollectWulingIgneosite2Goto": {
+        "desc": "清波寨主寨南行到弯道后对准东侧路口，再前往矿区",
+        "recognition": "And",
+        "all_of": [
+            "InWorld"
+        ],
+        "action": {
+            "param": {
+                "custom_action_param": {
+                    "path": [
+                        {
+                            "action": "ZONE",
+                            "zone_id": "Wuling_Base"
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                1441.875,
+                                2544.375
+                            ]
+                        },
+                        {
+                            "action": "HEADING",
+                            "target": [
+                                1448.125,
+                                2544.875
+                            ]
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                1451.625,
+                                2639.125
+                            ]
+                        },
+                        {
+                            "action": "HEADING",
+                            "target": [
+                                1455.125,
+                                2633.625
+                            ]
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                1430.93,
+                                2609.54
+                            ],
+                            "target_deck_y": 330.11
+                        },
+                        [
+                            1430.93,
+                            2609.54,
+                            "DIG",
+                            true
+                        ],
+                        [
+                            1429.27,
+                            2614.15,
+                            "DIG",
+                            true
+                        ],
+                        [
+                            1426.55,
+                            2619.65,
+                            "DIG",
+                            true
+                        ],
+                        [
+                            1427.67,
+                            2624.16,
+                            "DIG",
+                            true
+                        ],
+                        [
+                            1426.25,
+                            2628.05,
+                            "DIG",
+                            true
+                        ],
+                        [
+                            1417.42,
+                            2618.1,
+                            "DIG",
+                            true
+                        ],
+                        [
+                            1418.94,
+                            2611.77,
+                            "DIG",
+                            true
+                        ],
+                        [
+                            1421.13,
+                            2609.89,
+                            "DIG",
+                            true
+                        ]
+                    ]
+                }
+            }
+        }
+    },
     "GiftOperatorMove": {
         "desc": "在联络台前转向，停步检查交互提示，未出现时朝台前短步接近",
         "action": {
