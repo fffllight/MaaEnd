@@ -675,6 +675,29 @@
             "InDijiangWorld"
         ]
     },
+    "GiftOperatorTurnEast": {
+        "desc": "呼叫干员后从联络台朝交互区短步接近，按实际站位修正向东的偏角",
+        "recognition": "And",
+        "all_of": [
+            "InDijiangWorld"
+        ],
+        "action": {
+            "param": {
+                "custom_action_param": {
+                    "path": [
+                        {
+                            "action": "HEADING",
+                            "target": [
+                                185.25,
+                                173.4
+                            ],
+                            "zone_id": "OMVBase01"
+                        }
+                    ]
+                }
+            }
+        }
+    },
     "GiftOperatorBranchGift": {
         "desc": "识别到赠送礼物选项后按对话快捷键 1，等待送礼界面",
         "action": {
