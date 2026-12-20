@@ -337,3 +337,25 @@ cmp "$runner" /tmp/maaend-test-home/maaend-runner.py
 严格 JSON 与重复键检查通过。`CyanCloudWeb.json` 19 → 20 项，临时合并包逐项等于第四版 57 项加谷地提醒。仓库 schema 校验通过 `resource_cloud`、云网页源码、合并包和接口，按 50 项分批用同一校验器复核基础 7409 项和覆盖 58 项，0 错误。三层实际加载 7425 个节点，检查覆盖及相关定义 94 个、全局引用 92 对、模板 27 个，另核对四处局部 `icon`。默认和 `--cloudweb-view` 均从未设置 `PI_CONTROLLER` 的临时 HOME 启动 `--check-agents`，返回 0，三层 `ok`，两代理均 `connect=True alive=True`，go-service `107/52`、cpp-algo `3/11`。两次均有动态缓冲区上限提示。独立脚本已与 `/tmp/maaend-test-home/maaend-runner.py` 用 `cmp` 确认一致。测试安装目录仍为第四版，谷地验收须使用第五版合并包。本轮没有实跑日常或采集。
 
 下一轮分别统计两项导航的 4 号 `Failed`、`页面未捕获中心移动` 和 `Steering command rejected`，目标均为 **0**。检查 `locked`、实际坐标和 `stampErrorMs`。同向、反向各静置至少 400 ms 后读新帧，单步 ±42 预期约 ±5.3°，整批 ±83 约 ±10.5°，要看多帧趋势及目标偏差。赠礼应持续接近两段目标、减少折返、停稳并识别和点击联络台。试剑应走完第一段、进入第二段并触发演武台交互。回收两地都要核对提醒前后帧和「采集提示」，同时复核农牧场、会客室、配送和访客收尾。
+
+## 2026-12-20 第五版实测与第六版导航取帧
+
+实测前将两份 runner 日志、12 张末帧、主日志和 cpp-algo 日志复制到 `/tmp/mxu_v5_evidence/`，逐份 `cmp` 通过。第五版全套 **10/12**。DijiangRewards、VisitFriends、CreditShoppingN2、DeliveryJobs、SellProduct、AutoStockpile、DailyRewards、EnvironmentMonitoring、AutoEcoFarm 和 ResourceRecycleStation 成功。以下两项失败。取主进程 `Px2278932`、cpp-algo `Px2278968`，按 `ctrl_id` 去重。
+
+- `GiftOperator` 的 4 号移动 62/62 成功。帝江号起点 `(160.09,192.13)`，镜头 102.30°，经 `(179.53,185.76)` 一度卡住。11:51:31.836 最后定位 `(183.402,172.237)`，得分 0.811，箭头 21.34°、镜头 20.64°，要回看 217°。停车校正报 `camera_feedback_unavailable`，`residual=1.459383`、`pulses=0`、`verified_at_tail_consumption=false`。33.910 `route_tail_consumed` 后 `GiftOperatorMove` 动作已成功。后继 `GiftOperatorClickContact` 21 次未命中，55.068 等待超时。`01` 末帧角色在立牌旁，右侧是柜台，未显示交互文字。原 `[722,312,550,362]` 末次只读到 `a` 0.322079。保留原 OCR 和阈值。
+- `TrialOfSwordmancy` 第一段 4 号移动 12/12 成功。11:59:26.014 起 `+42,+37`，27.935–32.169 连续五批 `−42,−41`。位置从 `(1930.15,2871.90)` 到 `(1933.42,2872.38)`、`(1936.70,2873.20)`，越过转弯点 `(1934.375,2872.375)`，后段贴着栏杆，`x` 停在 1937.38。镜头依次为 91.06°、99.84°、99.02°、89.83°、78.46°、67.31°、58.91°、42.21°。箭头长时间停在 100.92°。两项均无捕获漏检和 `Steering command rejected`。镜头随正反向输入实际变化，无法把每步与单帧一一对应，维持增益 0.5。
+- 33.106 设备模板 0.986255，34.149–41.181 进入 `MapNavigatorObstacleDevice`，42.051 小地图箭头被遮，43.097 重新定位 `(1937.38,2873.35)` 得 0.699709。`Navigate → Failed`，`reason=offroute_wedge_timeout`、`current_distance=9.505033`、`yaw_error=24.637288`、`stalled_ms=14202`。该距离指当前路点。上下文 141 的 `node_details.name=TrialOfSwordmancyGotoTrialArena1`，`action_failed`。`08` 末帧仍在传送设备和栏杆间，有「休整」「仓储管理」「提交醚质」。
+
+### 导航帧延迟与复测方法
+
+按首末有效定位间的 `CustomControlUnitMgr` 截图耗时计，赠礼中位数 704.5 ms，试剑 866 ms。试剑前两次转弯反馈间已移动约 3.4 单位。9333 上对同一视口各取三帧，PNG 含 Python 解码 1044–1073 ms，关闭 WebSocket 压缩并使用 CDP JPEG 90 后两帧 115、119 ms。适配器用 `ContextEventSink` 限定 `GiftOperatorMove` 和 `TrialOfSwordmancyGotoTrialArena1/2` 的动作期，其他时间走原生截图。尺寸错误、解码或调用异常时该动作回退至原生截图。离线模拟三节点开始、嵌套无关动作、成功和失败退出、BGR 连续数组和坏帧回退均通过。下一步核对定位频率、实际停车、交互和任务结果。
+
+每次从线上只读 38 项基础定义，按节点合入分支覆盖，写到独立测试 `HOME=/tmp/maaend-test-home` 的 `maaend/resource_cloud_web/pipeline/nodes.json`。同步独立 runner 并比对字节，设置 `PYTHONPATH=$HOME/deps`。每次先用原虚拟环境 Python 加 `-B --cloudweb-view --check-agents`，核对三层 `ok` 和两个代理 `connect=True alive=True`、`107/52` 与 `3/11`，再用 `--cloudweb-view --endpoint http://127.0.0.1:9333 --target-id <游戏页> --screenshot '<轮次目录>/{n}.png'`。单测用 `--mxu-instance 单项 --mxu-config <临时配置>`，只保留原实例中对应任务和原全局选项，逐项比对解析结果。直接 `--task GiftOperator` 默认仅 9 个覆盖，全套有 17 个，试剑默认战斗选项也不同。全量直接用原配置 `--mxu-instance 全套日常`。每轮保存 `start.png`、代理检查、runner 日志、逐项末帧和本轮 debug 增量。
+
+### 第六版单项，沿用第五版 58 项定义
+
+`v6g` 从武陵传送设备旁起跑，`GiftOperatorMain`（17 项覆盖）失败。12:16:27.977 起点 `(160.02,192.07)` 得 0.854，取帧中位数降到 115 ms，4 号 70/70，拒绝 0。35.926 已到 `(183.21,180.36)`，镜头仍在 53.76°，目标 354°。继续前进时到 `(185.53,175.90)` 才转到 0.09°，随后走过 `(185.27,173.87)`，绕到立牌背面 `(183.13,170.39)`。校正后 `(181.34,172.349)` 得 0.821，镜头已转到 129.13°，角色箭头仍在 203.17°。53.999 `budget_exhausted`，残差 1.580492，`pulses=0`。`route_tail_consumed` 后仍无提示，联络台 ROI 误读背景 `NO` 0.998961，`GiftOperatorMove` 等待 `GiftOperatorClickContact` 超时。下轮保留两目标，转弯处先 `HEADING` 对准联络台，再用 `TRIGGER` 识别原交互节点，验证停车后仍能点击且进入联络台。
+
+`v6t` 从上轮帝江号立牌旁起跑，`TrialOfSwordmancyMain`（5 项覆盖）失败。两段导航已通过。武陵 49 次有效定位，截图中位数 120 ms，4 号 72/72，拒绝 0。从 `(1930.15,2871.91)`、90.90° 出发，经 `(1933.75,2872.36)`、86.05° 和 `(1935.48,2871.63)`、52.35° 向北转出栏杆，经 `(1938.91,2862.58)`、`(1948.35,2862.14)` 抵达 `(1959.38,2847.62)`、19.64°，定位得分 0.650。12:18:42.880 第一段 `route_tail_consumed`，44.375 第二段 `trigger_hit`，残距 2.667215。演武台模板 0.998604，点击前复核 0.999445，47.889 进入菜单读到「选剑演武」0.982147。原策略弃牌重选后开始 9 点演算。
+
+12:20:57.271 `TrialOfSwordmancyPrepareTeam` 已命中，12:21:17.777 等待 `TrialOfSwordmancyConfirmTeam` 超时。21 次识别失败。末帧编队页「开始演算」黄底 `[1042,641,204,42]` 已通过，对号下缘与延迟叠层相交，稳定态 `[1211,650,23,23]` 0.869010，悬停态 0.847116，均未过 0.9。下轮仅对此处加编队和局部图文约束，验收进入战斗、完成结算和总任务返回。

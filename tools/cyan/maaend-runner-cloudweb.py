@@ -394,7 +394,8 @@ class ViewBridge:
             raise ValueError('CloudWeb 转向需要 http://host:port 和页面 target-id')
         self.target = target
         self.socket = connect(f'ws://{url.netloc}/devtools/page/{quote(target, safe="")}',
-                              proxy=None, open_timeout=3, close_timeout=1)
+                              proxy=None, open_timeout=3, close_timeout=1,
+                              compression=None, max_size=4 * 1024 * 1024)
         self.lock = Lock()
         self.serial = 0
         self.capture_mode = None
@@ -415,6 +416,22 @@ class ViewBridge:
         if 'exceptionDetails' in result:
             raise RuntimeError(result['exceptionDetails'])
         return result['result'].get('value')
+
+    def navigation_frame(self):
+        import base64
+        import io
+
+        import numpy as np
+        from PIL import Image
+
+        with self.lock:
+            shot = self._call('Page.captureScreenshot', format='jpeg', quality=90,
+                              optimizeForSpeed=True, captureBeyondViewport=False)
+        with Image.open(io.BytesIO(base64.b64decode(shot['data']))) as image:
+            if image.size != (1280, 720):
+                raise ValueError(f'导航截图尺寸 {image.size}')
+            # MaaFramework 的 CustomController 接收连续的 BGR 数组。
+            return np.asarray(image.convert('RGB'))[:, :, ::-1].copy()
 
     def move(self, dx, dy):
         with self.lock:
@@ -441,10 +458,23 @@ class ViewBridge:
 
 def cloud_controller(browser, bridge):
     # AgentClient 按 Tasker 绑定的原生句柄调用，不经过 Python 的 post_touch_move。
+    from maa.context import ContextEventSink
     from maa.controller import CustomController
+    from maa.event_sink import NotificationType
+
+    # 原生 PNG 在云端导航时每帧耗时约 800 ms，减小转弯、停车时的反馈延迟。
+    # 只有这三个动作运行期间使用 JPEG，交互识别和其他任务仍取原生截图。
+    class NavigationSink(ContextEventSink):
+        active = False
+
+        def on_node_action(self, context, noti_type, detail):
+            if detail.name in ('GiftOperatorMove', 'TrialOfSwordmancyGotoTrialArena1',
+                                'TrialOfSwordmancyGotoTrialArena2'):
+                self.active = noti_type == NotificationType.Starting
 
     class CloudController(CustomController):
         side_down = False
+        navigation = NavigationSink()
 
         def connect(self):
             return browser.post_connection().wait().succeeded
@@ -460,6 +490,12 @@ def cloud_controller(browser, bridge):
             return browser.info
 
         def screencap(self):
+            if self.navigation.active:
+                try:
+                    return bridge.navigation_frame()
+                except Exception as exc:
+                    self.navigation.active = False
+                    print(f'[CloudWeb] 导航回退至原生截图: {exc}', file=sys.stderr, flush=True)
             return browser.post_screencap().wait().get()
 
         def touch_down(self, contact, x, y, pressure):
@@ -633,6 +669,8 @@ def main() -> int:
 
     tasker = Tasker()
     tasker.bind(resource, controller)
+    if args.cloudweb_view:
+        tasker.add_context_sink(controller.navigation)
     for _, c, _ in clients:
         c.register_sink(resource, controller, tasker)
 
