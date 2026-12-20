@@ -107,7 +107,25 @@
         },
         "next": [
             "__GiftOperatorCloudBackInWorld",
-            "[JumpBack]GiftOperatorGiftDialog"
+            "[JumpBack]GiftOperatorGiftDialog",
+            "__GiftOperatorCloudCloseMenu"
+        ]
+    },
+    "__GiftOperatorCloudCloseMenu": {
+        "desc": "告别后如停在主菜单，关闭一次并重新确认大世界",
+        "recognition": "And",
+        "all_of": [
+            "InMenuList"
+        ],
+        "action": "Click",
+        "target": [
+            -60,
+            40,
+            20,
+            20
+        ],
+        "next": [
+            "__GiftOperatorCloudBackInWorld"
         ]
     },
     "__GiftOperatorCloudBackInWorld": {
