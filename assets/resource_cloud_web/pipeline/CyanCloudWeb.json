@@ -94,5 +94,126 @@
             14,
             9
         ]
+    },
+    "__ScenePrivateAnyExit": {
+        "max_hit": 6
+    },
+    "VisitFriendsQuickVisitUnavailable": {
+        "action": "DoNothing",
+        "next": [
+            "__VisitFriendsCloudOpenExitList"
+        ]
+    },
+    "__VisitFriendsCloudOpenExitList": {
+        "desc": "在好友船上确认可交互的结束拜访提示后长按 F",
+        "recognition": "And",
+        "all_of": [
+            "VisitFriendsEnterShipSuccess",
+            {
+                "recognition": "OCR",
+                "roi": [
+                    810,
+                    450,
+                    210,
+                    70
+                ],
+                "expected": [
+                    "结束拜访"
+                ]
+            }
+        ],
+        "action": "LongPressKey",
+        "key": 70,
+        "duration": 1000,
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "__VisitFriendsCloudEndVisit"
+        ]
+    },
+    "__VisitFriendsCloudEndVisit": {
+        "desc": "点击拜访列表右下角的结束拜访",
+        "recognition": "OCR",
+        "roi": [
+            1040,
+            620,
+            230,
+            85
+        ],
+        "expected": [
+            "结束拜访"
+        ],
+        "action": "Click",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "post_wait_freezes": {
+            "target": [
+                820,
+                620,
+                450,
+                85
+            ],
+            "time": 400
+        },
+        "next": [
+            "__VisitFriendsCloudConfirmReturn",
+            "__VisitFriendsCloudReturnDijiang"
+        ]
+    },
+    "__VisitFriendsCloudReturnDijiang": {
+        "desc": "尚未弹出确认框且仍可返回帝江号时点击一次",
+        "recognition": "OCR",
+        "roi": [
+            820,
+            620,
+            220,
+            85
+        ],
+        "expected": [
+            "返回帝江号"
+        ],
+        "action": "Click",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "__VisitFriendsCloudConfirmReturn"
+        ]
+    },
+    "__VisitFriendsCloudConfirmReturn": {
+        "desc": "只确认本次结束拜访并返回帝江号的弹窗",
+        "recognition": "And",
+        "all_of": [
+            {
+                "recognition": "OCR",
+                "roi": [
+                    440,
+                    310,
+                    400,
+                    90
+                ],
+                "expected": [
+                    "是否结束本次拜访并返回帝江号"
+                ]
+            },
+            "YellowConfirmButtonType1"
+        ],
+        "box_index": 1,
+        "action": "Click",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "__VisitFriendsCloudReturned",
+            "[JumpBack]SceneWaitLoadingExit"
+        ]
+    },
+    "__VisitFriendsCloudReturned": {
+        "desc": "确认已回到自己的帝江号再结束快速拜访任务",
+        "recognition": "And",
+        "all_of": [
+            "InDijiangWorld"
+        ],
+        "action": "StopTask",
+        "pre_delay": 0,
+        "post_delay": 0
     }
 }
