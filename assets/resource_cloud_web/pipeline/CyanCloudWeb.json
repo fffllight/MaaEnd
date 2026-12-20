@@ -88,6 +88,15 @@
             }
         }
     },
+    "GiftOperatorBranchReceive": {
+        "desc": "识别收下礼物后按 1，仍由收礼对话或背包已满确认结果",
+        "action": {
+            "type": "ClickKey",
+            "param": {
+                "key": 49
+            }
+        }
+    },
     "GiftOperatorLeave": {
         "desc": "识别离开选项后按对话快捷键 2，确认已返回大世界",
         "action": {
