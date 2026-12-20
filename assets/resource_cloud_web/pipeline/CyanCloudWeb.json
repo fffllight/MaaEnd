@@ -240,6 +240,14 @@
             9
         ]
     },
+    "ResourceRecycleClickReminderValleyIV": {
+        "target": [
+            61,
+            56,
+            14,
+            9
+        ]
+    },
     "__ScenePrivateAnyExit": {
         "max_hit": 6
     },
