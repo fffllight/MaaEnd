@@ -118,6 +118,72 @@
             "DeliveryJobsInCargoRedistributionBid"
         ]
     },
+    "DeliveryJobsQuickTransferReward": {
+        "target": [
+            634,
+            624,
+            12,
+            12
+        ]
+    },
+    "ReceptionRoomReceiveClickReceive": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    {
+                        "recognition": "And",
+                        "all_of": [
+                            "WhiteConfirmButtonType2",
+                            "ReceiveAllText"
+                        ],
+                        "box_index": 1
+                    },
+                    {
+                        "recognition": "And",
+                        "all_of": [
+                            {
+                                "recognition": "TemplateMatch",
+                                "roi": [
+                                    1200,
+                                    638,
+                                    46,
+                                    46
+                                ],
+                                "template": "Common/Button/WhiteConfirmButtonType2.png",
+                                "threshold": 0.89
+                            },
+                            {
+                                "recognition": "OCR",
+                                "roi": [
+                                    1120,
+                                    641,
+                                    90,
+                                    40
+                                ],
+                                "expected": [
+                                    "^全部接收$"
+                                ]
+                            },
+                            {
+                                "recognition": "OCR",
+                                "roi": [
+                                    848,
+                                    45,
+                                    145,
+                                    43
+                                ],
+                                "expected": [
+                                    "^接收线索$"
+                                ]
+                            }
+                        ],
+                        "box_index": 1
+                    }
+                ]
+            }
+        }
+    },
     "__DeliveryJobsCloudNextButton": {
         "desc": "装箱和满载页共用右下角下一步，各自另验页面状态",
         "recognition": "Or",
