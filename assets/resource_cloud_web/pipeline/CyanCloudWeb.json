@@ -47,34 +47,52 @@
     },
     "DeliveryJobsSelectTypeOfGoodsToPackNextStep": {
         "all_of": [
-            {
-                "recognition": "Or",
-                "any_of": [
-                    "YellowConfirmButtonType2",
-                    {
-                        "recognition": "And",
-                        "all_of": [
-                            "YellowButtonBackground",
-                            {
-                                "recognition": "TemplateMatch",
-                                "roi": [
-                                    1200,
-                                    640,
-                                    46,
-                                    46
-                                ],
-                                "template": "Common/Button/YellowConfirmButtonType2.png",
-                                "threshold": 0.85
-                            }
-                        ],
-                        "box_index": 1
-                    }
-                ]
-            },
+            "__DeliveryJobsCloudNextButton",
             "DeliveryJobsInCargoPackGoods"
         ]
     },
+    "DeliveryJobsFillToMaxNextStep": {
+        "all_of": [
+            "__DeliveryJobsCloudNextButton",
+            "DeliveryJobsCheckCargoFilledToMax"
+        ]
+    },
+    "__DeliveryJobsCloudNextButton": {
+        "desc": "装箱和满载页共用右下角下一步，各自另验页面状态",
+        "recognition": "Or",
+        "any_of": [
+            "YellowConfirmButtonType2",
+            {
+                "recognition": "And",
+                "all_of": [
+                    "YellowButtonBackground",
+                    {
+                        "recognition": "TemplateMatch",
+                        "roi": [
+                            1200,
+                            640,
+                            46,
+                            46
+                        ],
+                        "template": "Common/Button/YellowConfirmButtonType2.png",
+                        "threshold": 0.85
+                    }
+                ],
+                "box_index": 1
+            }
+        ]
+    },
     "__ScenePrivateMapOtherAreaEnterMapOverview": {
+        "action": {
+            "param": {
+                "target": [
+                    1152,
+                    646,
+                    18,
+                    12
+                ]
+            }
+        },
         "recognition": {
             "param": {
                 "roi": [
