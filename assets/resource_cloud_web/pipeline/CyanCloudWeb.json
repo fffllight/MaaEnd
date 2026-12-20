@@ -1,4 +1,36 @@
 {
+    "__ScenePrivateMapTeleportConfirm": {
+        "recognition": {
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": "Or",
+                        "any_of": [
+                            "TeleportButton",
+                            {
+                                "recognition": "And",
+                                "all_of": [
+                                    "__CloudWebTeleportButton",
+                                    {
+                                        "recognition": "OCR",
+                                        "roi": [
+                                            0,
+                                            0,
+                                            350,
+                                            65
+                                        ],
+                                        "expected": [
+                                            "帝江号"
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    },
     "__ScenePrivateMapTeleportConfirmWithSwipeAnchorClear": {
         "recognition": {
             "param": {
