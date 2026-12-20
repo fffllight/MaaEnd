@@ -12,15 +12,50 @@
                                 "all_of": [
                                     "__CloudWebTeleportButton",
                                     {
-                                        "recognition": "OCR",
-                                        "roi": [
-                                            0,
-                                            0,
-                                            350,
-                                            65
-                                        ],
-                                        "expected": [
-                                            "帝江号"
+                                        "recognition": "Or",
+                                        "any_of": [
+                                            {
+                                                "recognition": "OCR",
+                                                "roi": [
+                                                    0,
+                                                    0,
+                                                    350,
+                                                    65
+                                                ],
+                                                "expected": [
+                                                    "帝江号"
+                                                ]
+                                            },
+                                            {
+                                                "recognition": "And",
+                                                "all_of": [
+                                                    {
+                                                        "recognition": "OCR",
+                                                        "roi": [
+                                                            0,
+                                                            0,
+                                                            350,
+                                                            65
+                                                        ],
+                                                        "expected": [
+                                                            "四号谷地\\s*/\\s*(枢纽区|供能高地|矿脉源区)\\s*$",
+                                                            "武陵\\s*/\\s*(首墩|景玉谷|武陵城|试验园区|雪松林|北部禁区|清波寨|祀的画)\\s*$"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "recognition": "OCR",
+                                                        "roi": [
+                                                            1148,
+                                                            638,
+                                                            64,
+                                                            46
+                                                        ],
+                                                        "expected": [
+                                                            "^传送$"
+                                                        ]
+                                                    }
+                                                ]
+                                            }
                                         ]
                                     }
                                 ]
