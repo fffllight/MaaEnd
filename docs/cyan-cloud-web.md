@@ -100,3 +100,91 @@ python_bin="$HOME/.venvs/maaend/bin/python"
 - `CyanCloudWeb.json` 严格解析并检查重复键。`tools/validate_schema.py` 通过云网页源码和合并包检查。额外检查完整基础包时单进程超时，改用同一 schema 和仓库校验器分批验证 7409 个基础节点，0 错误。按框架加载后的实际定义检查 32 个节点，37 个引用与 13 个模板均存在。
 - 在临时 `HOME` 下执行 `maaend-runner.py --check-agents`，默认环境及指定 `PI_CONTROLLER` 两次均返回 0。三层资源均 `ok`，两个代理均 `connect=True alive=True`。go-service 注册 107 个动作、52 个识别器，cpp-algo 注册 3 个动作、11 个识别器。
 - 隔离控制器仅返回存档截图并记录模拟点击，截断被测节点的 `next`。以本轮 12 张末帧和上一轮装箱首屏交叉检查三个节点，39 组断言通过。装箱首屏、满载下一步、总览入口各只在对应的一张图上触发。未连接浏览器，未执行日常或采集。
+
+## 2026-12-20 第二版复测和第三版修订
+
+第二版 `9fb8ce4` 带 `PI_CONTROLLER='{"name":"CloudWeb","type":"Win32"}'` 实测 **8 成功 / 4 失败**。`VisitFriends`、`CreditShoppingN2`、`SellProduct`、`AutoStockpile`、`DailyRewards`、`EnvironmentMonitoring`、`AutoEcoFarm` 继续成功，`ResourceRecycleStation` 转成功，`DijiangRewards` 回归。`GiftOperator` 更早中断，`DeliveryJobs` 已通过满载下一步，`TrialOfSwordmancy` 仍在第一段导航失败。第三版只有离线验证。
+
+依据 `/tmp/mxu_v2_run1.log`、`/tmp/mxu_v2_*.png` 和测试副本 `data/debug/`。在 `maafw.log` 中按 `Px2268129`、`context_id` 对齐 `Node.Recognition.Succeeded/Failed`、`Node.Action`、`Node.NextList.Failed`、`Node.PipelineNode.Failed` 和 `task end`，节点只计 `EventDispatcher` 原事件。控制器回调按 `ctrl_id` 去重，导航对照 `cpp-algo/debug/maafw.log` 的 `Px2268162`。轮转包未命中两轮 runner PID，当前主日志也没有第一版 `Px2262142`。第一版对照取自 `/tmp/mxu_fix_run1.log`、`/tmp/mxu_fix_*.png` 和上节已记录的节点链。两轮 `state0` 都是标题页，本轮 `on_error` 只有信用商店和奖励图。
+
+### #1 赠礼与帝江号奖励共用的普通传送确认
+
+**赠礼**由 `GiftOperatorMain`（上下文 1）调用 `StashBackpackSubTask`（2）。整理背包要求进入帝江号仓库，`SceneEnterMenuBackpackWithDepot` 经 `SceneEnterWorldDijiang` 登录回世界。09:50:18 舰内 `ControlNexusButton` 仅 0.493039，阈值 0.8。09:50:26 初次找传送点时 `InMapDijiang` 读到「武陵 /藏剑谷」0.913466，随后正确切换到帝江号地图。09:50:53.996 子任务 `recognition_timeout`，09:50:54.001 外层 `GiftOperatorMain` 报 `action_failed`。本轮还没执行 `GiftOperatorEntry` 和 `GiftOperatorMove`。
+
+**帝江号奖励**（上下文 9）继承了上一个任务的地图详情页。`DijiangRewards` 先试 `ControlNexus`，`InControlNexus` 只有 0.271969。`SceneEnterMenuDijiangControlNexus` 随后尝试 `__ScenePrivateWorldEnterMenuControlNexus`，按钮只有 0.423250。`SceneEnterWorldDijiang` 的子任务（10）两次 Esc 回世界后按钮仍只有 0.496859，09:51:27 再开图读到「武陵 /藏剑谷」0.913679，因此又走地图回舰，09:51:55.145 超时。第一版赠礼通过带清锚的传送后留在舰内黑墙旁，`fix_01` 回放菜单按钮 0.923185，`fix_02` 中枢画面 0.956509。两轮奖励任务接手的画面不同，菜单优先级一直有效。
+
+| `__ScenePrivateMapDijiangEnterTeleport` 命中 | 传送点得分和点击 | `__ScenePrivateMapTeleportConfirm` 首帧 / 后 20 帧 |
+| --- | --- | --- |
+| Gift 09:50:32.689 | 0.782711，`(831,359)` | 0.438986 / 0.858138 |
+| Rewards 09:51:33.829 | 0.782707，`(822,361)` | 0.414175 / 0.858000 |
+
+两次选点动作均成功。两张末帧均有「协议传送点」详情和「传送」，延迟浮层与右下图标相交。各 21 轮后继检查都未进入选点列表、建标关闭或确认。稳定帧 `__TeleportMapAny` 0.980308，`__TeleportButton` 已在原 ROI 内找到 `[1210,648,26,26]`，未过 0.9。第二版只给 `__ScenePrivateMapTeleportConfirmWithSwipeAnchorClear` 和试剑快捷传送接了回退，背包和回舰在此走的是普通确认。
+
+第三版只覆盖普通确认的识别。基础包有 119 个节点直接把它列为后继，因此先保留 `TeleportButton`，原匹配失败时才要求 `__CloudWebTeleportButton` 和左上 `[0,0,350,65]` 的「帝江号」同时命中，返回按钮框。面板展开后 `InMapDijiang` 的 `InMapAny` 已不能通过，标题仍可读。保留选点、原等待、点击、加载和 `__ScenePrivateMapTeleportSuccess`。回归时分别从武陵、舰内世界、已开中枢进入。前者应确认回舰再开菜单，舰内应直接走 `__ScenePrivateWorldEnterMenuControlNexus`，已开中枢应直接命中 `ControlNexus`。另验赠礼能否走到联络台，#3 的输入问题也可能影响 `GiftOperatorMove`。
+
+### #2 调度申请已识别，等待快速转交判断超时
+
+上下文 37，09:54:21 `DeliveryJobsFillToMaxNextStep` 的对号 0.867575、满载 0.972576，点击 `(1224,652)`。`DeliveryJobsCargoBid` 0.953187，09:54:24 `DeliveryJobsInCargoRedistributionBid` 已读到「//地区建设 /仓储节点 /调度申请」0.956098。末帧左侧货箱 9000，右侧报价列表，下方有「快速转交」「开始运送」。后继 `DeliveryJobsOngoingDelivery` 未发现待运送提示，锚点 `DeliveryJobsRedistributionBidAction` 实际指向 `DeliveryJobsDecideQuickTransfer`。20 轮都找到黄色背景（左上 `(1051,641)`，宽 205 或 206，高 43），`__YellowConfigmButtonType1Icon` 稳定态 0.707140 至 0.707437，悬停态 0.715432 至 0.715663，低于 0.9，组合识别短路。09:54:46.367 报 `recognition_timeout`。
+
+同期 `DeliveryJobsOngoingDelivery` 的 OCR 候选 20 次读出「开始运送」，0.999877 至 0.999910。第三版只改 `DeliveryJobsDecideQuickTransfer`，优先原 `YellowConfirmButtonType1`，回退要求黄色背景和 `[1100,638,120,46]` 内完整的 `^开始运送$`。两路都要重新验证调度申请标题。保留 200 ms 稳定等待、快速转交优先和原接单条件。该判断本身不点击。新增 OCR 均限现场简中。下一轮检查白色快速转交、后续提示及奖励。缺白按钮时仍须通过 `DeliveryJobsRedistributionBidNextStep` 的原图标校验，若同样受遮挡仍可能超时，未放宽实际接单动作。
+
+### #3 BrowserController 收到转向请求后返回失败
+
+上下文 129 → 128。09:59:32 `TrialOfSwordmancyQuickTeleport` 0.712027，09:59:34 `TrialOfSwordmancyQuickTeleportDone` 菜单图标 0.952802。`TrialOfSwordmancyGotoTrialArena1` 为 `DirectHit`，没有模板分数。`MapNavigateAction` 向 `Wuling_Base` 的 `(1959.105,2847.767)` 寻路。末帧仍在传送设施前，可见「休整」「仓储管理」「提交醚质」。未进入第二段。
+
+- 09:59:34.674 `controller_type=browser`、`backend=cloud_web`，09:59:35.947 `uses_touch_backend=false`。[UsesTouchBackend](../agent/cpp-algo/source/MapNavigator/Backend/backend.cpp) 只对 `BackendKind::Adb` 返回真。CloudWeb 复用桌面按键，通过 `SendViewDeltaSync` 单独分派视角位移。09:59:47.925 的 `Navigation route runner selected. backend=orchestrated` 是 [navi_controller.cpp](../agent/cpp-algo/source/MapNavigator/navi_controller.cpp) 在 `RunNavigator` 前固定打印的执行器名称，沿用已选的输入后端。
+- [SendCloudWebViewDeltaSync](../agent/cpp-algo/source/MapNavigator/Backend/CloudWeb/cloud_web_input_backend.cpp) 先打印 `SendRelativeMoveNative`，实际调用 `MaaControllerPostTouchMove`。以 `(640,360)` 为中心，单步限 ±42，未按下的 `contact=4`、`pressure=0` 表示相对转向。首步 `MaaControllerWait` 失败即返回，余量未发。第二版没有 `MaaControllerPostRelativeMove`。第一版 runner 的 `Relative move is not supported` 分属赠礼 66 次、试剑 4 次，第二版赠礼还未导航，不能按两轮拒绝总数判断改善。
+- 下表对应 `cpp-algo/debug/maafw.log` 中 `motion_controller.cpp:81` 的全部 6 条 `Steering command rejected by the input backend`。主日志可逐次看到 `handle_controller_post_touch_move` 和 `Controller.Action.Failed`，`action=touch_move`、`type=browser`、`mode=Endpoint`、`input_method=1`。每个 ID 有两份失败回调。`MapLocator` 的 `Global Rejected` 属于定位搜索，未计入转向。
+
+| 拒绝时间 | `ctrl_id` | 请求单位 | 首步坐标 | 结果 |
+| --- | --- | --- | --- | --- |
+| 09:59:49.065 | 100000630 | +79 | `(682,360)` | Failed |
+| 09:59:50.918 | 100000634 | -83 | `(598,360)` | Failed |
+| 09:59:51.854 | 100000636 | -83 | `(598,360)` | Failed |
+| 09:59:52.858 | 100000638 | -83 | `(598,360)` | Failed |
+| 09:59:53.801 | 100000640 | -83 | `(598,360)` | Failed |
+| 09:59:54.780 | 100000642 | -83 | `(598,360)` | Failed |
+
+9 次 `Tracking Success` 的 `cam_rot` 只在 90.817800° 至 91.025457° 间波动，未观察到命令要求的约 10° 转向。位置从 `(1930.15,2871.91)` 0.701538 到 `(1935.50,2871.91)` 0.674410。09:59:56.649 尝试搬离阻挡装置，恢复定位后 10:00:05.355 `Navigate → Failed`，`reason=offroute_wedge_timeout`、`yaw_error=-82.467732`、`stalled_ms=13502`。`Node.PipelineNode.Failed` 的 `name` 是 `TrialOfSwordmancyQuickTeleportDone`，`node_details.name` 是 `TrialOfSwordmancyGotoTrialArena1`，外层 `TrialOfSwordmancyMain` 以 `action_failed` 结束。
+
+**离线传输探针**使用 runner 同一 Python 环境的 `BrowserController`，仅连接回环地址随机高端口的临时模拟 CDP 服务。返回模拟目标、可见视口、比例 1 和 1280×720 空白 PNG，记录每次调用期间收到的 CDP 方法。无真实 Chrome 或游戏。两种模式分别建连接，`post_touch_move(x,360,4,0)` 前不发按下。
+
+| 输入模式 | `x=682` / `x=598` | 0 号未按下移动 | 普通点击 |
+| --- | --- | --- | --- |
+| Mouse 1（runner 默认） | 均失败，各 0 条报文 | 成功，1 条 `Input.dispatchMouseEvent` | 成功，鼠标按下及释放各 1 条 |
+| Touch 2 | 均失败，各 0 条报文 | 成功，1 条 `Input.dispatchMouseEvent` | 成功，`Input.dispatchTouchEvent` 开始及结束各 1 条 |
+
+实测能证明请求到达控制器且转向失败。探针复现了在发出 CDP 事件前返回失败，不能据此判断游戏能否消费真正发出的触摸事件。直接改 Touch 模式没有解决这个调用。0 号移动只发送绝对坐标，不能证明连续同向位移有效。
+
+**桥接草案，未改 runner 和 cpp-algo**。在 runner 创建 `BrowserController` 处为 CloudWeb 单独接入输入适配器，普通动作原样转发。参照 [InputBridge.cpp](../CloudShell/src/InputBridge.cpp) 的 `onRelativeMove` 和 [cloud_policy.js](../CloudShell/scripts/cloud_policy.js)，只把未按下的 4 号移动解为中心偏移。先确保页面端能按视口及串流比例处理 `movementX/Y`，逐步登记 `__maaShellExpect` 并串行派发中心 `mouseMoved`，任一步失败须返回失败。cpp-algo 可在 `SendCloudWebViewDeltaSync` 记录每步 ID、等待结果及未发余量，在 `backend.cpp` 区分直连浏览器与已提供外壳桥接的控制器。保留导航路径与失败出口。后续先验证相同方向连续两步、反向一步的报文和静止约 400 ms 后的 `cam_rot` 符号与幅度，再核实偏航收敛、通过第一段、演武台交互及赠礼联络台。
+
+### #4 至 #6 回归与第三版隔离检查
+
+第二版农场总览落点 `(1159,649)`、`(1165,657)`，成功分数 0.992740、0.992754。回收总览落点 `(1163,649)`、`(1163,656)`，成功分数 0.992739、0.992740。事务提醒点击 `(74,59)` 后「采集提示」0.999954。单上下文最多执行 3 次 `__ScenePrivateAnyExit`。第三版保留总览框 `[1152,646,18,12]`、提醒框 `[61,56,14,9]`、装箱与满载回退和 Esc 限制。
+
+另建 `/tmp` 目录，从测试包复制运行时及三层资源，复制 runner，重定向 `HOME`。`tools/merge_pipeline.py` 仅处理暂存的云网页源码。严格 JSON 解析拒绝重复键和非有限常量，合并包等于第二版 53 项原样加 2 项，共 55 项。仓库 `tools/validate_schema.py` 校验 `resource_cloud_web` 源码和合并包、`resource_cloud`、接口均通过。用同一基础校验器每 50 项分批检查 7409 个基础节点，0 错误。按实际加载定义检查 60 个节点、110 对节点引用、19 个模板，均存在。Prettier 整文件检查提示第二版已有的字段排序差异，逐段对比确认新增两段格式不变，未重排旧节点。
+
+`maaend-runner.py --check-agents` 两次输出如下，三列资源依次为 `resource`、`resource_cloud`、`resource_cloud_web`。两次均有动态缓冲区上限提示，未影响连接。
+
+| `PI_CONTROLLER` | 返回码 | 三层资源 | go-service | cpp-algo |
+| --- | --- | --- | --- | --- |
+| 未设置 | 0 | `ok / ok / ok` | `pid=2269791 connect=True alive=True actions=107 recos=52` | `pid=2269806 connect=True alive=True actions=3 recos=11` |
+| `{"name":"CloudWeb","type":"Win32"}` | 0 | `ok / ok / ok` | `pid=2269828 connect=True alive=True actions=107 recos=52` | `pid=2269844 connect=True alive=True actions=3 recos=11` |
+
+**静帧断言 65/65 通过**。使用 runner 保存时的原始通道顺序，读取 `RecognitionDetail.hit` 和目标框。`v2`、`fix`、`daily` 对应 `/tmp/mxu_` 后的文件名前缀。以下「普通确认」指 `__ScenePrivateMapTeleportConfirm`，「转交判断」指 `DeliveryJobsDecideQuickTransfer`。模拟动作仅记录坐标，在点击节点截断 `next`，两条配送候选均启用。
+
+| 输入 | 断言和实际结果 | 通过 |
+| --- | --- | --- |
+| `v2_01`、`v2_02` | 普通确认均命中 `[1210,648,26,26]`，标题均 0.985304，转交判断均未命中 | 4/4 |
+| `v2_05` | 普通确认未命中，转交判断命中 `[1051,641,206,43]`，「开始运送」0.999955 | 2/2 |
+| `v2_state0`、`v2_03/04/06/07/08/09/10/11/12`、`fix_01/02/05/11/12`、`daily_05` | 每图普通确认与转交判断均未命中 | 32/32 |
+| `fix_01`、`fix_02` | 前者 `InDijiangWorld` 和舰内菜单入口均命中，后者 `ControlNexus` 命中 | 3/3 |
+| `v2_01`、`v2_02` | 前者不命中舰内菜单入口，后者不命中中枢，两图原 `TeleportButton` 均失败 | 4/4 |
+| `v2_05` | 标题 0.950878、快速转交 0.959316 均命中，原黄色 Type1、已有待运送、直接接单均未命中 | 5/5 |
+| `v2_08` | 快捷传送完成 0.956986，快捷传送按钮未命中 | 2/2 |
+| `daily_05`、`fix_05`、`v2_05` | 首屏下一步命中且满载未命中，满载页下一步命中，报价页满载未命中 | 4/4 |
+| `fix_11`、`fix_12` | 总览入口在地图命中 0.807999，在建标页未命中 | 2/2 |
+| 人工遮挡 | `v2_01` 遮标题、`v2_02` 遮传送图标均拒绝确认。`v2_05` 分别遮标题、开始运送文字均拒绝转交判断 | 4/4 |
+| 隔离控制器 | `v2_01`、`v2_02` 各模拟点一次传送，落点 `(1228,669)`、`(1226,655)`。`v2_05` 经判断只点一次 `DeliveryJobsQuickTransfer`，落点 `(1019,668)` | 3/3 |
+
+未实跑日常或采集，没有连接 9333。静帧只验证页面条件、分支与模拟落点，不能验证云端实际接收点击、加载完成、发奖或转向。
