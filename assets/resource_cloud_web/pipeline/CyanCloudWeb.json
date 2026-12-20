@@ -693,6 +693,45 @@
             }
         }
     },
+    "GiftOperatorReceiveDialog": {
+        "next": [
+            "GiftOperatorNextRound",
+            "GiftOperatorReceiveEnd",
+            "[JumpBack]__GiftOperatorCloudResumeAfterReceive",
+            "GiftOperatorWaitChat",
+            "[JumpBack]GiftOperatorMoveAhead",
+            "GiftOperatorSkipDialog",
+            "GiftOperatorBranchGift",
+            "GiftOperatorLeave",
+            "GiftOperatorMoveFail"
+        ]
+    },
+    "__GiftOperatorCloudResumeAfterReceive": {
+        "desc": "收礼后误开主菜单时关闭，确认回到帝江号后继续原对话流程",
+        "recognition": "And",
+        "all_of": [
+            "InMenuList"
+        ],
+        "action": "Click",
+        "target": [
+            -60,
+            40,
+            20,
+            20
+        ],
+        "next": [
+            "__GiftOperatorCloudResumeInDijiang"
+        ]
+    },
+    "__GiftOperatorCloudResumeInDijiang": {
+        "recognition": "And",
+        "all_of": [
+            "InDijiangWorld"
+        ],
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0
+    },
     "GiftOperatorLeave": {
         "desc": "识别离开选项后按对话快捷键 2，确认已返回大世界",
         "action": {
@@ -1083,7 +1122,8 @@
                     90
                 ],
                 "expected": [
-                    "是否结束本次拜访并返回帝江号"
+                    "是否结束本次拜访并返回帝江号",
+                    "^是否要结束本次拜访[？?]?$"
                 ]
             },
             "YellowConfirmButtonType1"
