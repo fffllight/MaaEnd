@@ -840,6 +840,28 @@
             }
         ]
     },
+    "__TakePhotoOpenSettings": {
+        "desc": "确认快门与画面标签后，点击云端浮层右侧的标签文字",
+        "all_of": [
+            "__TakePhotoSettingsTab",
+            "ShutterButton"
+        ],
+        "target": [
+            59,
+            36,
+            6,
+            7
+        ]
+    },
+    "__TakePhotoCloseSettingsWithOperatorsHidden": {
+        "desc": "沿用隐藏全部与画面标签双重识别，在浮层外关闭面板",
+        "target": [
+            59,
+            36,
+            6,
+            7
+        ]
+    },
     "MiniShellbeastQuickTeleport": {
         "all_of": [
             "__CloudWebTeleportButton"

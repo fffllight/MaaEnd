@@ -470,6 +470,7 @@ def cloud_controller(browser, bridge):
         def on_node_action(self, context, noti_type, detail):
             if detail.name in ('GiftOperatorMove', 'GiftOperatorGoAheadContact',
                                 'TrialOfSwordmancyGotoTrialArena1', 'TrialOfSwordmancyGotoTrialArena2',
+                                'GoToMiniShellbeastMove', 'GoToWaterTemperatureControllerMove',
                                 'AutoCollectValleyIVPinkBolete1Goto',
                                 'AutoCollectValleyIVKalkodendra1Goto1', 'AutoCollectValleyIVKalkodendra1Goto2',
                                 'AutoCollectValleyIVChrysodendra1Goto', 'AutoCollectValleyIVKalkonyx1Goto',
