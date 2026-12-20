@@ -51,3 +51,52 @@ python_bin="$HOME/.venvs/maaend/bin/python"
 ```
 
 只核对三层资源为 `ok`、两个 agent 均连接存活且有注册项。此检查不会验证游戏内识别、点击或计时。外部脚本仅有[改动草案](./cyan-runner-draft.md)。升级后可直接查阅[版本日历原文](./版本日历-抓取方式.md)，若需要安装目录副本，可在升级脚本发布成功后从此分支的 `docs/` 复制该文件。未改升级通道。
+
+## 2026-12-20 第一版复测和第二版修订
+
+`/tmp/mxu_fix_run1.log` 的 12 项从 **7 成功 / 5 失败** 变为 **8 成功 / 4 失败**。`AutoEcoFarmTask` 转为 `completed`，帝江号奖励、拜访好友、信用商店、出售商品、自动囤货、每日奖励、环境监测仍成功。单个上下文最多执行 3 次 `__ScenePrivateAnyExit`，未重现长时间空转。下述成绩属于第一版，第二版只做隔离检查和静帧回放。
+
+在 `/tmp/maaend-test-home/maaend/data/debug/` 的 `maafw.log` 和轮转归档中按 `Px2262142` 筛选，归档没有本轮事件。按 `context_id` 关联 `Node.Recognition`、`Node.Action`、`Node.NextList`、`Node.PipelineNode.Failed` 与顶层 `task end`，只计 `EventDispatcher` 原事件。动作失败读 `node_details.name`，等待超时回查实际轮询的后继。导航另对照 `cpp-algo/debug/maafw.log`。本轮 `on_error/` 只有信用商店和奖励画面，下文末帧取自 `/tmp/mxu_fix_*.png`。
+
+### #1 和 #3 已传送，导航转向请求被拒
+
+- **GiftOperator**（上下文 12 → 1）。08:14:02 传送对号 0.858018，`__ScenePrivateMapTeleportSuccess` 0.958120，随后 `GiftOperatorInDijiang0` 通过舰桥位置断言。`GiftOperatorShiftToRun` 后的 `GiftOperatorMove` 是 `DirectHit` 加 `MapNavigateAction`，先在 `OMVBase01` 寻路至 `(182.52,180.5)`，再走到 `(182.52,173.4)`。定位从 `(160.05,192.09)` 0.852950 变为 `(209.04,198.83)` 0.842977。runner 报 66 次不支持相对移动，08:15:30 以 `dynamic_recovery_timeout` 退出。`01_GiftOperator` 中角色贴着舰内黑墙，后继 `GiftOperatorClickContact` 的「干员联络台」OCR 尚未执行，无该项分数。
+- **TrialOfSwordmancy**（上下文 147 → 146）。`TrialOfSwordmancyQuickTeleportSelect` 0.925677，`TrialOfSwordmancyQuickTeleport` 回退 0.712039，加载后 `TrialOfSwordmancyQuickTeleportDone` 的菜单图标 0.893150。`TrialOfSwordmancyGotoTrialArena1` 同样直接运行 `MapNavigateAction`，目标为 `Wuling_Base` 的 `(1959.105,2847.767)`。跟踪从 `(1930.14,2871.91)` 0.690323 到 `(1935.47,2871.91)` 0.676516。4 次相对移动不受支持，脱困后定位恢复，08:24:13 仍以 `offroute_wedge_timeout` 退出，失败上报 `TrialOfSwordmancyMain`。`08_TrialOfSwordmancy` 中仍在传送设施前，显示「休整」「仓储管理」「提交醚质」。未执行 `TrialOfSwordmancyGotoTrialArena2` 和 `TrialOfSwordmancyTrialTrigger`。
+
+两次 cpp-algo 都记录 `controller_type=browser`、`backend=win32` 和 `Steering command rejected by the input backend`。现有位置、方向和导航日志足以定位到输入分派，缺少把问题归于 DPR、起点、浮层或 OCR 的证据。[后端分派](../agent/cpp-algo/source/MapNavigator/Backend/backend.cpp)读取 [PI_CONTROLLER 的 name](../agent/cpp-algo/source/MapNavigator/Backend/CloudWeb/cloud_web_input_backend.cpp)，这两个节点的动作参数无法设置进程环境。外部 runner 的 `--controller-name` 选择资源，`build_env()` 继承环境但未主动设置 `PI_CONTROLLER`。因此保留两条路线与原失败出口。
+
+**下一轮启动条件**为仅给此次 runner 进程传入 `PI_CONTROLLER='{"name":"CloudWeb","type":"Win32"}'`，字段取自这版 `interface.json` 的 CloudWeb 项。下面是对上文隔离检查命令的替换，未修改外部 runner 或持久环境。
+
+```bash
+(cd "$work" && HOME="$work" PI_CONTROLLER='{"name":"CloudWeb","type":"Win32"}' "$python_bin" -B maaend-runner.py --check-agents)
+```
+
+`--check-agents` 本身不会选择导航后端。另用临时 `CustomController` 回放两张末帧，仅发 `HEADING` 探针，截获首批命令后停止。帝江号对照组为 `win32` 和 `RelativeMove(133,0)`，传入环境后两图均为 `cloud_web`、`TouchMove(contact=4)`，未发 `RelativeMove`。这只验证代理分派。[CloudShell 的 InputBridge](../CloudShell/src/InputBridge.cpp)负责把侧键移动换成相对位移，直连 BrowserController 能否等效转发尚未验证。复测要同时看后端、镜头角度与坐标是否沿路变化，并确认联络台和演武台交互。若只见触点而镜头不动，应检查浏览器输入桥接，不能靠调低传送阈值解决。
+
+### #2 满载后下一步
+
+上下文 61，08:18:50 装箱页对号 0.867916 已点。`DeliveryJobsCargoFillToMax` 用 `TemplateMatch` 在 `[1141,156,78,89]` 搜 `DeliveryJobs/CargoFillToMax.png`，阈值 0.8，过渡帧 0.316612 后以 0.988348 命中并点击 `(1196,185)`。`05_DeliveryJobs` 已显示 9000/9000。08:19:11 的超时来自 `DeliveryJobsFillToMaxNextStep`，30 次轮询中首次背景未就绪，后 29 次背景通过，稳定态对号 0.867489 至 0.867490、悬停态约 0.813702，均低于 0.9。组合识别短路，实测没有满载校验分数。
+
+第二版将第一版按钮识别提取为 `__DeliveryJobsCloudNextButton`。原按钮优先，回退仍要求 `YellowButtonBackground` 和 `[1200,640,46,46]` 内 0.85 的稳定态对号。首屏保留 `DeliveryJobsInCargoPackGoods`，满载页保留 `DeliveryJobsCheckCargoFilledToMax`（0.9）。不重复装满，不跳过满载校验。离线用 runner 保存的原始通道顺序回放 `05_DeliveryJobs`，对号 0.867489，满载模板 0.972572，命中下一步。上一轮装箱首屏对号 0.868016、满载模板 0.482932，仅首屏分支通过。建标面板也未触发满载分支。待确认实际进入调度申请或报价页。
+
+### #4 和 #5 地区总览的识别与点击
+
+| 任务和上下文 | `__ScenePrivateMapOtherAreaEnterMapOverview` 两模板 | 点击 | `__ScenePrivateMapAnyEnterMapOverviewSuccess` |
+| --- | --- | --- | --- |
+| AutoEcoFarm 196 | 0.807881 / 0.784642 | `(1169,650)` | 0.992754 |
+| AutoEcoFarm 204 | 0.793789 / 0.782666 | `(1152,646)` | 0.992714 |
+| ResourceRecycleStation 231 | 0.806014 / 0.784458 | `(1030,660)` | 21 次均为 0.452904 / 0.486013 |
+
+农场两次各点一次即确认总览，任务内没有 `Node.PipelineNode.Failed`。总览候选未命中和两次 `Node.NextList.Failed` 需要区分。后者发生在选武陵城、祀的画之后，`map02_lv002` 和 `map02_lv010` 的到图确认各轮询一次便恢复。08:33:21 `AutoEcoFarmTask` 完成，`11_AutoEcoFarm` 末帧仍为武陵侧地图。保持 #4 原 `green_mask`、ROI 和 0.77，不放宽总览成功条件。
+
+回收任务先回世界，08:33:39 `ResourceRecycleClickReminderWuling` 只识别出「探索」0.999666，未点提醒，转入 `SceneEnterMapWulingQingboStockade`。`__ScenePrivateMapAnyEnterMapOverview` 已确认地图，08:33:49 入口框 `[1025,640,195,39]` 包含按钮左侧地图。点击后 `12_ResourceRecycleStation` 显示武陵藏剑谷「标记1」「取消」「创建」，08:34:13 等待总览超时。起点和上一轮不同，不能据此判断提醒点击失效。
+
+第二版只把共享入口点击收至 `[1152,646,18,12]`，包含农场两个成功落点，避开 `(1030,660)` 和右下浮层。`11_AutoEcoFarm` 静帧回放得 0.807999，模拟点击在框内，建标面板不命中入口。落点与建标的因果关系待实测。保留 #5 第一版提醒框 `[61,56,14,9]`，本轮没有新的提醒点击证据。复测需覆盖从武陵与其他地区起步、农牧场两次总览、进入清波寨、展开事务提醒和出现采集提示，保留点击前后帧。
+
+### 第二版隔离验证
+
+仓库基础节点是分文件源码，`nodes.json` 取测试包生成物。单独复制运行时与三层资源到临时家目录，保留 `resource` 和 `resource_cloud`，仅在副本里重建 `resource_cloud_web/pipeline/nodes.json`。先用第一版 13 项确认上游 38 项加覆盖恰好等于测试包的 51 项，再按 `tools/merge_pipeline.py` 的字典更新顺序让第二版 15 项覆盖上游，得到 **53 项**。跨资源层的部分字段由框架继承。
+
+- `CyanCloudWeb.json` 严格解析并检查重复键。`tools/validate_schema.py` 通过云网页源码和合并包检查。额外检查完整基础包时单进程超时，改用同一 schema 和仓库校验器分批验证 7409 个基础节点，0 错误。按框架加载后的实际定义检查 32 个节点，37 个引用与 13 个模板均存在。
+- 在临时 `HOME` 下执行 `maaend-runner.py --check-agents`，默认环境及指定 `PI_CONTROLLER` 两次均返回 0。三层资源均 `ok`，两个代理均 `connect=True alive=True`。go-service 注册 107 个动作、52 个识别器，cpp-algo 注册 3 个动作、11 个识别器。
+- 隔离控制器仅返回存档截图并记录模拟点击，截断被测节点的 `next`。以本轮 12 张末帧和上一轮装箱首屏交叉检查三个节点，39 组断言通过。装箱首屏、满载下一步、总览入口各只在对应的一张图上触发。未连接浏览器，未执行日常或采集。
