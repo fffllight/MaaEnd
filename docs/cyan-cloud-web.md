@@ -188,3 +188,80 @@ python_bin="$HOME/.venvs/maaend/bin/python"
 | 隔离控制器 | `v2_01`、`v2_02` 各模拟点一次传送，落点 `(1228,669)`、`(1226,655)`。`v2_05` 经判断只点一次 `DeliveryJobsQuickTransfer`，落点 `(1019,668)` | 3/3 |
 
 未实跑日常或采集，没有连接 9333。静帧只验证页面条件、分支与模拟落点，不能验证云端实际接收点击、加载完成、发奖或转向。
+
+## 2026-12-20 第三版实测与第四版离线验证
+
+第三版 `b1efb5059` 仍为 **8 成功 / 4 失败**。成功项与第二版一致。赠礼和帝江号奖励均通过普通传送确认，配送通过快速转交判断，试剑仍停在第一段导航。以下按 `/tmp/mxu_v3_run1.log`、`/tmp/mxu_v3_*.png` 和测试包 `data/debug/` 下的 `maafw.log`（`Px2271347` 的 `EventDispatcher`）、`cpp-algo/debug/maafw.log`（`Px2271386`）核对。第四版没有连接 9333、运行日常或采集。
+
+| 第三版失败项 | 已通过的步骤 | 终点 |
+| --- | --- | --- |
+| GiftOperator | 10:29:44 普通传送确认 0.858138，点击 `(1226,665)`，进入帝江号 | 10:31:21 `GiftOperatorMove` 的 `MapNavigateAction` 返回 `action_failed` |
+| DijiangRewards | 10:31:40 普通传送确认 0.858138，点击 `(1233,661)`，进入会客室并打开接收面板 | 10:32:28 `ReceptionRoomReceiveCluesOpen` 等待后继 `recognition_timeout` |
+| DeliveryJobs | 调度申请 0.950878、「开始运送」0.999956，转交判断、白按钮、今日不再提示及确认均成功 | 10:35:21 `DeliveryJobsQuickTransferReward` 的重复点击返回 `action_failed` |
+| TrialOfSwordmancy | 快捷传送 0.712039，已加载到武陵 | 10:40:29 `TrialOfSwordmancyGotoTrialArena1` 返回 `action_failed`，未进入第二段 |
+
+### #1 和 #3 转向输入
+
+两次均选中 `backend=cloud_web`，`uses_touch_backend=false` 符合源码，最终都是 `offroute_wedge_timeout`。赠礼有 14 次 `Steering command rejected`，19 次 `Tracking Success` 的 `cam_rot` 范围为 98.238569° 至 102.742802°。试剑有 6 次拒绝，9 次跟踪为 90.582661° 至 90.929096°。第四版保留两项导航路线、阈值及失败出口。
+
+[独立 runner](../tools/cyan/maaend-runner-cloudweb.py) 基于原工作区脚本，默认关闭。Python 的 `BrowserController.post_touch_move` 调用 `MaaControllerPostTouchMove`。`Tasker.bind` 持有原生句柄，cpp-algo 经 `AgentClient` 反向调用该句柄，重写 Python `post_touch_move` 无法拦截。第三版的失败位于原生 Browser 输入路径发送 CDP 之前。第四版在绑定前用 `CustomController` 包装原 `BrowserController`，让原生调用进入 `touch_move` 回调。截图、普通鼠标和键盘仍交给内层浏览器控制器。日志中外层类型变为 `custom`。
+
+- `--cloudweb-view` 只支持 `CloudWeb` 的 HTTP Endpoint，不与 `--launch` 同用。它给两个子进程设置 `PI_CONTROLLER={"name":"CloudWeb","type":"Win32"}`，不改父进程环境。省略开关时保持原控制器和环境继承方式。
+- 只有未按下的 `contact=4, pressure=0` 移动走桥接。按 [CloudWeb 后端](../agent/cpp-algo/source/MapNavigator/Backend/CloudWeb/cloud_web_input_backend.cpp) 的 1280×720 工作坐标减去 `(640,360)`，每步单独处理。同一页面 `target-id` 另开 `/devtools/page/<id>` WebSocket，按 [InputBridge](../CloudShell/src/InputBridge.cpp) 和 [页面策略](../CloudShell/scripts/cloud_policy.js) 的方式发送中心鼠标移动。SDK 读取 `movementX/Y`，无需模拟左键按下。
+- 锁内先 `Runtime.evaluate` 注册短时捕获监听器，再 `Input.dispatchMouseEvent` 派发视口中心的 `mouseMoved`（`button=none, buttons=0`），最后 `Runtime.evaluate` 取回是否捕获并移除监听器。只处理可信、无键按下、中心位置的移动，同一时间戳的指针和鼠标事件使用同一位移。横向写入值为 `dx × round(screen.width × devicePixelRatio) / video.videoWidth`，纵向同理，`WelinkGameVideo` 尺寸缺失时按 1 倍处理。每次只为当前步登记，异常时有 1 秒清理定时器。CDP 错误或未捕获返回失败，不重复发送。未修改悬浮球、页面可见性及其他用户输入策略。
+
+#### 使用与隔离检查
+
+从仓库根目录执行。`work` 为另建的临时家目录，按上文打包步骤从测试包复制运行时及基础资源，并放入本版合并的云网页层。保留原虚拟环境，示例只在临时目录安装可选依赖。关闭开关时不需要 `websockets`。
+
+```bash
+py="$HOME/.venvs/maaend/bin/python"
+runner="$PWD/tools/cyan/maaend-runner-cloudweb.py"
+cmp "$runner" /tmp/maaend-test-home/maaend-runner.py
+"$py" -m pip install --target "$work/deps" 'websockets>=15,<17'
+(cd "$work" && HOME="$work" "$py" -B "$runner" --check-agents)
+(cd "$work" && HOME="$work" PYTHONPATH="$work/deps" \
+  PI_CONTROLLER='{"name":"CloudWeb","type":"Win32"}' \
+  "$py" -B "$runner" --cloudweb-view --check-agents)
+```
+
+`cmp` 返回 0。两次 `--check-agents` 均返回 0，三层资源均 `ok`。go-service 与 cpp-algo 均 `connect=True alive=True`，动作/识别器分别为 `107/52` 和 `3/11`。有动态缓冲区上限提示。检查模式不打开 CDP。下一轮获准实测时，用这个独立脚本代替原脚本，保留测试 `HOME`、依赖 `PYTHONPATH` 和原任务选项，给已有页面加 `--cloudweb-view --endpoint http://127.0.0.1:9333 --target-id <游戏页面ID>`，也可沿用 `--match-url endfield`。原 runner、测试安装和线上安装均未更新。
+
+#### 回环模拟 CDP 的结果
+
+以 MaaFw `v6.1.0-rc.1`、`websockets 16.1.1` 在 `127.0.0.1` 随机高端口模拟浏览器和页面 WebSocket。模拟浏览器返回可见视口、比例 1 和 1280×720 PNG，先截屏完成坐标初始化。模拟页面用 Node 执行实际 `Runtime.evaluate` 表达式，以模拟事件调用捕获函数，屏幕 1280×720、DPR 1.5、串流 1280×720。下表记录每步发出的 **单条** `Input.dispatchMouseEvent`，前后各有一条 `Runtime.evaluate`。位移在页面事件属性中，CDP 的绝对坐标始终是 `(640,360)`。
+
+| 调用 | 结果 | 模拟页面读到的 `movementX/Y` | 乘回 SDK 比例 2/3 |
+| --- | --- | --- | --- |
+| 原控制器 `(682,360,4,0)`、`(598,360,4,0)` | 均失败，均 0 条报文 | 无 | 无 |
+| 绑定后的 `tasker.controller.post_touch_move(682,360,4,0)` 连续两次 | 两次均成功，各一条中心移动 | 每次 `(63,0)` | 每次 `(+42,0)` |
+| `(598,360,4,0)` | 成功 | `(-63,0)` | `(-42,0)` |
+| `(599,367,4,0)`、`(678,352,4,0)` | 均成功 | `(-61.5,10.5)`、`(57,-12)` | `(-41,+7)`、`(+38,-8)` |
+
+模拟 CDP 返回错误、模拟页面漏掉移动，两次均正确返回失败。0 号移动、普通点击、W 按下及释放都经过原生通道。4 号真实按下及非零压力的未按下移动仍由内层控制器拒绝。
+
+另以 `v3_01` 和 `v3_08` 静帧分别运行独立的 `ZONE + HEADING(180)` 探针，真实 cpp-algo `Px2273209` 两次均为 `controller_type=custom, backend=cloud_web, uses_touch_backend=false`。帝江号 32 批 `+78` 拆为 `+42,+36`，武陵 36 批 `+80` 拆为 `+42,+38`。主日志 `Px2273150` 记录 `x=682/676/678` 各 68/32/36 次，`y=360`，按 `ctrl_id` 去重共 **136/136** 成功，转向拒绝 0 次。静帧不会随指令转动，批次数不代表实际转向次数。模拟页面无法验证 Chrome 对同坐标事件的合并、真实 SDK 的监听顺序或云端消费。
+
+### 会客室的全部接收
+
+上下文 26。`ReceptionRoomViewIn` 为 `And`，10:32:00 已通过。`InReceptionRoom` 在 `[43,0,167,64]` 读到「会客室」0.992926，在 `[1182,296,98,102]` 读到「赠予」0.999801。`FacilityDetails` 在 `[226,74,238,142]` 读到「设施详情」0.999853，`ExchangeTextTips` 在 `[486,537,563,183]` 读到「情报交流中」0.999959。10:32:02 点击「接收」`(1227,271)`。`ReceptionRoomReceiveCluesOpen` 用 OCR 在 `[-600,0,600,150]` 查「接收线索」等多语言文本。首帧只读到 `CLUE06`、`F` 和 `175/300`，10:32:06 已命中「接收线索」0.999873，框 `[858,59,96,22]`。末帧已在右侧接收列表，可见一张线索和「全部接收」，延迟浮层与右下角对号下缘相交。
+
+等待的后继 `ReceptionRoomReceiveLoading` 与 `ReceptionRoomReceiveClickReceive` 各失败 20 次。后者先查 `WhiteConfirmButtonType2`，再按它的框偏移 `[-125,-31,95,67]` 做 `ReceiveAllText` OCR。直搜 `[672,416,608,304]` 的 `Common/Button/WhiteConfirmButtonType2.png` 在 `[1210,648,26,26]` 得 0.899940 至 0.900000，悬停态 0.479293 至 0.520099。即便日志显示六位小数 0.900000，`filtered` 仍为空，白底回退也未过 0.9，未执行文字识别。
+
+第四版仅覆盖 `ReceptionRoomReceiveClickReceive` 的识别。原组合优先，回退在 `[1200,638,46,46]` 匹配稳定态 0.89，同时要求标题行和按钮分别精确读出「接收线索」「全部接收」。直接复用原面板 OCR 会误匹配下方「当前接收线索可获得信用」，因而单独限定标题行。回放得 **0.899997 / 0.999866 / 0.999944**，返回文字框 `[1134,648,74,29]`，模拟点击 `(1158,670)`。保留限量接收选项、等待及 `ReceptionRoomReceiveExit`。新增回退限简中。
+
+### #2 快速转交奖励页
+
+上下文 59。10:35:05 `DeliveryJobsQuickTransfer` 0.959276 点击 `(1013,651)`，`DeliveryJobsDontRemindAgainForToday` 0.980603 点击 `(595,425)`，`DeliveryJobsQuickTransferConfirm` 0.920417 点击 `(845,472)`。确认前两帧页头候选最高 0.551752、0.504325，确认后两帧 0.504205、0.527092。10:35:10.761 `DeliveryJobsQuickTransferReward` 的 `DeliveryJobsCheckRewardHeader` 在 `[577,10,138,479]` 匹配 `DeliveryJobs/RewardHeader.png`，阈值 0.7。`all` 中 0.529419 对应 `[594,262,58,52]`，`best` 为 **0.925111** 对应 `[613,314,58,52]`。
+
+[RepeatUntilNotFoundAction](../agent/go-service/common/repeataction/action.go) 收到原 `target=[19,69,21,22]`，10 次内部点击都上报成功，首末分别为 `(31,80)`、`(27,73)`。每次重查页头仍命中 `[614,29,58,52]`，分数 **0.977519 至 0.977780**。重试耗尽后动作失败，没有进入 `DeliveryJobsQuickTransferBackToLocalDepotNode`。末帧展示武陵调度券，左上云端工具栏已展开，原落点与悬浮球区域相交。日志无法逐次证明哪个控件消费了点击。
+
+第四版只将 `target` 移至底部中央对号内 `[634,624,12,12]`。保留页头、500 ms 间隔、10 次上限、后继及快速转交优先级。静帧页头 0.977776，模拟点击 `(636,626)` 后服务切换到无页头帧，真实 go-service 复查后结束。该切换只验证停止条件。
+
+### 第四版回归与实测验收
+
+`CyanCloudWeb.json` 严格解析，17 项增至 19 项。临时合并包逐项等于第三版 55 项加上述两项，未修改基础资源。`tools/validate_schema.py --resource-dirs assets/resource_cloud --overlay-dirs assets/resource_cloud_web "$work/maaend/resource_cloud_web"` 通过。以原始通道顺序交叉回放 12 张第三版末帧，两节点只命中各自目标图，24/24。分别遮住会客室标题、按钮文字、对号以及配送页头，4/4 拒绝。截断 `next` 后两次独立动作均仅点一次。部分负例有上游白底候选小于模板的日志，不影响断言。
+
+1. 先核对 `backend=cloud_web`、4 号回执和拒绝数。连续同向两步、反向一步后各静置至少 400 ms，比较 `cam_rot` 符号、幅度和偏航收敛，排查同坐标合并、DPR、视频尺寸及 SDK 是否实际处理。不能只看 `Succeeded`。
+2. 赠礼应实际转向、抵达联络台并触发 `GiftOperatorClickContact`。试剑应通过 `GotoTrialArena1`、进入第二段并触发演武台交互。
+3. 会客室检查「全部接收」后列表变化、退出面板，以及限量领取仍走原分支。配送检查工具栏未展开、奖励页头消失、返回本地仓储节点和下一单状态。
