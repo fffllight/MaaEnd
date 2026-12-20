@@ -463,13 +463,13 @@ def cloud_controller(browser, bridge):
     from maa.event_sink import NotificationType
 
     # 原生 PNG 在云端导航时每帧耗时约 800 ms，减小转弯、停车时的反馈延迟。
-    # 只有这三个动作运行期间使用 JPEG，交互识别和其他任务仍取原生截图。
+    # 只有这些导航动作运行期间使用 JPEG，外层交互识别和其他任务仍取原生截图。
     class NavigationSink(ContextEventSink):
         active = False
 
         def on_node_action(self, context, noti_type, detail):
-            if detail.name in ('GiftOperatorMove', 'TrialOfSwordmancyGotoTrialArena1',
-                                'TrialOfSwordmancyGotoTrialArena2'):
+            if detail.name in ('GiftOperatorMove', 'GiftOperatorGoAheadContact',
+                                'TrialOfSwordmancyGotoTrialArena1', 'TrialOfSwordmancyGotoTrialArena2'):
                 self.active = noti_type == NotificationType.Starting
 
     class CloudController(CustomController):

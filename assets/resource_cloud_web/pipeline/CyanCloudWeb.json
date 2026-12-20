@@ -41,7 +41,7 @@
         }
     },
     "GiftOperatorMove": {
-        "desc": "抵达帝江号联络台前先转向，直线接近时识别到交互提示即停",
+        "desc": "在联络台前转向，停步检查交互提示，未出现时朝台前短步接近",
         "action": {
             "param": {
                 "custom_action_param": {
@@ -60,22 +60,24 @@
                         {
                             "action": "HEADING",
                             "target": [
-                                182.52,
-                                173.4
+                                183,
+                                174
                             ]
-                        },
-                        {
-                            "action": "TRIGGER",
-                            "target": [
-                                182.52,
-                                173.4
-                            ],
-                            "trigger_node": "GiftOperatorClickContact"
                         }
                     ]
                 }
             }
-        }
+        },
+        "next": [
+            "GiftOperatorClickContact",
+            "[JumpBack]GiftOperatorGoAheadContact"
+        ]
+    },
+    "GiftOperatorGoAheadContact": {
+        "recognition": "And",
+        "all_of": [
+            "InDijiangWorld"
+        ]
     },
     "TrialOfSwordmancyConfirmTeam": {
         "all_of": [
