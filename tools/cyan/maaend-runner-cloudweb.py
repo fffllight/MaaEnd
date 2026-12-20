@@ -474,7 +474,11 @@ def cloud_controller(browser, bridge):
                                 'AutoCollectValleyIVKalkodendra1Goto1', 'AutoCollectValleyIVKalkodendra1Goto2',
                                 'AutoCollectValleyIVChrysodendra1Goto', 'AutoCollectValleyIVKalkonyx1Goto',
                                 'AutoCollectValleyIVAuronyx1Goto1', 'AutoCollectValleyIVAuronyx1Goto2',
-                                'AutoCollectWulingRedBolete1Goto1', 'AutoCollectWulingRedBolete1Goto2'):
+                                'AutoCollectWulingRedBolete1Goto1', 'AutoCollectWulingRedBolete1Goto2',
+                                'AutoCollectWulingVitrodendra1Goto', 'AutoCollectWulingVitrodendra2Goto',
+                                'AutoCollectWulingBloodcap1Goto', 'AutoCollectWulingCosmagaric2Goto',
+                                'AutoCollectWulingTalosCap1Goto', 'AutoCollectWulingBlightedJadeleaf1Goto',
+                                'AutoCollectWulingFalseAggela1Goto', 'AutoCollectWulingCrimsonSpearleaf1Goto'):
                 self.active = noti_type == NotificationType.Starting
 
     class CloudController(CustomController):

@@ -122,6 +122,349 @@
             }
         }
     },
+    "AutoCollectWulingVitrodendra1Goto": {
+        "desc": "孤喉泽落地先对准平台出口，再按原路线采集至晶多齿叶",
+        "recognition": "And",
+        "all_of": [
+            "InWorld"
+        ],
+        "action": {
+            "param": {
+                "custom_action_param": {
+                    "path": [
+                        {
+                            "action": "ZONE",
+                            "zone_id": "Wuling_Base"
+                        },
+                        {
+                            "action": "HEADING",
+                            "target": [
+                                804.375,
+                                1892.375
+                            ]
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                829,
+                                1885
+                            ]
+                        },
+                        [
+                            837.38,
+                            1858.01,
+                            "COLLECT"
+                        ],
+                        [
+                            840.74,
+                            1856.43,
+                            "COLLECT"
+                        ],
+                        [
+                            839.14,
+                            1854.12,
+                            "COLLECT"
+                        ],
+                        [
+                            841.29,
+                            1851.11,
+                            "COLLECT"
+                        ],
+                        [
+                            842.92,
+                            1851.2,
+                            "COLLECT"
+                        ],
+                        [
+                            840.41,
+                            1846.84,
+                            "COLLECT"
+                        ],
+                        [
+                            835.32,
+                            1848.09,
+                            "COLLECT"
+                        ],
+                        [
+                            832.46,
+                            1849.97,
+                            "COLLECT"
+                        ]
+                    ]
+                }
+            }
+        }
+    },
+    "AutoCollectWulingVitrodendra2Goto": {
+        "desc": "摘菱屿水边采集，向东和折返向西前分别对准下一株",
+        "recognition": "And",
+        "all_of": [
+            "InWorld"
+        ],
+        "action": {
+            "param": {
+                "custom_action_param": {
+                    "path": [
+                        {
+                            "action": "ZONE",
+                            "zone_id": "Wuling_Base"
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                945.14,
+                                2525.84
+                            ],
+                            "target_deck_y": 227.46
+                        },
+                        [
+                            945.14,
+                            2525.84,
+                            "COLLECT",
+                            true
+                        ],
+                        [
+                            945.61,
+                            2525.07,
+                            "COLLECT",
+                            true
+                        ],
+                        [
+                            943.87,
+                            2523.73,
+                            "COLLECT",
+                            true
+                        ],
+                        {
+                            "action": "HEADING",
+                            "target": [
+                                945.68,
+                                2522.33
+                            ]
+                        },
+                        [
+                            945.68,
+                            2522.33,
+                            "COLLECT",
+                            true
+                        ],
+                        [
+                            945.63,
+                            2521.2,
+                            "COLLECT",
+                            true
+                        ],
+                        {
+                            "action": "HEADING",
+                            "target": [
+                                942.25,
+                                2521.72
+                            ]
+                        },
+                        [
+                            942.25,
+                            2521.72,
+                            "COLLECT",
+                            true
+                        ],
+                        [
+                            941.21,
+                            2517.28,
+                            "COLLECT",
+                            true
+                        ],
+                        [
+                            940.39,
+                            2515.79,
+                            "COLLECT",
+                            true
+                        ],
+                        [
+                            940.15,
+                            2514.69,
+                            "COLLECT",
+                            true
+                        ],
+                        [
+                            942.23,
+                            2515.2,
+                            "COLLECT",
+                            true
+                        ]
+                    ]
+                }
+            }
+        }
+    },
+    "AutoCollectWulingCosmagaric2Goto": {
+        "desc": "污水处理区在墙前对准北向通道，再前往星门菌采集点",
+        "recognition": "And",
+        "all_of": [
+            "InWorld"
+        ],
+        "action": {
+            "param": {
+                "custom_action_param": {
+                    "path": [
+                        {
+                            "action": "ZONE",
+                            "zone_id": "Wuling_Base"
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                1208.625,
+                                1550.125
+                            ]
+                        },
+                        {
+                            "action": "HEADING",
+                            "target": [
+                                1208.625,
+                                1544.125
+                            ]
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                1184.12,
+                                1544.36
+                            ],
+                            "target_deck_y": 245.28
+                        },
+                        [
+                            1184.12,
+                            1544.36,
+                            "COLLECT",
+                            true
+                        ],
+                        [
+                            1185.08,
+                            1541.15,
+                            "COLLECT",
+                            true
+                        ],
+                        [
+                            1183.17,
+                            1540.9,
+                            "COLLECT",
+                            true
+                        ],
+                        [
+                            1180.64,
+                            1539.61,
+                            "COLLECT",
+                            true
+                        ],
+                        [
+                            1177.62,
+                            1538.7,
+                            "COLLECT",
+                            true
+                        ],
+                        [
+                            1175.28,
+                            1538.12,
+                            "COLLECT",
+                            true
+                        ],
+                        [
+                            1174.72,
+                            1540.76,
+                            "COLLECT",
+                            true
+                        ],
+                        [
+                            1184.59,
+                            1537.21,
+                            "COLLECT",
+                            true
+                        ]
+                    ]
+                }
+            }
+        }
+    },
+    "AutoCollectWulingFalseAggela1Goto": {
+        "desc": "待修缮区弯道先转向东北，再继续前往岩天使叶采集点",
+        "recognition": "And",
+        "all_of": [
+            "InWorld"
+        ],
+        "action": {
+            "param": {
+                "custom_action_param": {
+                    "path": [
+                        {
+                            "action": "ZONE",
+                            "zone_id": "Wuling_Base"
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                965.125,
+                                1568.875
+                            ]
+                        },
+                        {
+                            "action": "HEADING",
+                            "target": [
+                                971.625,
+                                1560.375
+                            ]
+                        },
+                        {
+                            "action": "NAVMESH",
+                            "target": [
+                                914.71,
+                                1519.42
+                            ]
+                        },
+                        [
+                            906.31,
+                            1514.48,
+                            "COLLECT"
+                        ],
+                        [
+                            905.5,
+                            1518.7,
+                            "COLLECT"
+                        ],
+                        [
+                            906.92,
+                            1520.33,
+                            "COLLECT"
+                        ],
+                        [
+                            907.28,
+                            1524.88,
+                            "COLLECT"
+                        ],
+                        [
+                            908.51,
+                            1525.93,
+                            "COLLECT"
+                        ],
+                        [
+                            906.49,
+                            1525.04,
+                            "COLLECT"
+                        ],
+                        [
+                            901.75,
+                            1524.73,
+                            "COLLECT"
+                        ],
+                        [
+                            900.2,
+                            1520.87,
+                            "COLLECT"
+                        ]
+                    ]
+                }
+            }
+        }
+    },
     "GiftOperatorMove": {
         "desc": "在联络台前转向，停步检查交互提示，未出现时朝台前短步接近",
         "action": {
