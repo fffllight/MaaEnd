@@ -840,6 +840,16 @@
             }
         ]
     },
+    "MiniShellbeastQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "WaterTemperatureControllerQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
     "TrialOfSwordmancyQuickTeleport": {
         "all_of": [
             "__CloudWebTeleportButton"
