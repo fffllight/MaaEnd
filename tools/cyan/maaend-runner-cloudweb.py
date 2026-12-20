@@ -469,7 +469,9 @@ def cloud_controller(browser, bridge):
 
         def on_node_action(self, context, noti_type, detail):
             if detail.name in ('GiftOperatorMove', 'GiftOperatorGoAheadContact',
-                                'TrialOfSwordmancyGotoTrialArena1', 'TrialOfSwordmancyGotoTrialArena2'):
+                                'TrialOfSwordmancyGotoTrialArena1', 'TrialOfSwordmancyGotoTrialArena2',
+                                'AutoCollectValleyIVPinkBolete1Goto',
+                                'AutoCollectWulingRedBolete1Goto1', 'AutoCollectWulingRedBolete1Goto2'):
                 self.active = noti_type == NotificationType.Starting
 
     class CloudController(CustomController):
