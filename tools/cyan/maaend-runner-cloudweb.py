@@ -325,34 +325,59 @@ def build_env() -> dict:
 
 
 # ---------------------------------------------------------------- CloudWeb 转向
+# v4 连发 ±83 时每批约转 20°，后端预期 10.5°。只校准横向，不改变工作坐标。
+_VIEW_GAIN_X = 0.5
+
 # 对应 CloudShell/scripts/cloud_policy.js。一次只登记一步，不改变普通点击、按键或悬浮球。
 _ARM_MOVE = r"""(function (dx, dy) {
-    window.__cyanFinishMove?.();
+    window.__cyanMove?.cancel();
     const x = Math.floor(innerWidth / 2), y = Math.floor(innerHeight / 2);
-    const video = document.getElementById('WelinkGameVideo');
-    const ratio = devicePixelRatio || 1;
-    const mx = video?.videoWidth ? dx * Math.round(screen.width * ratio) / video.videoWidth : dx;
-    const my = video?.videoHeight ? dy * Math.round(screen.height * ratio) / video.videoHeight : dy;
     const abort = new AbortController();
-    let stamp, applied = false;
+    let resolve, stamp, last, applied;
+    const result = new Promise(done => { resolve = done; });
+    function finish() {
+        clearTimeout(timer);
+        abort.abort();
+        resolve(applied || {miss: last || 'no event'});
+    }
     function move(event) {
-        if (!event.isTrusted || event.buttons || event.clientX !== x || event.clientY !== y) return;
+        if (!event.isTrusted || event.buttons || (event.pointerType && event.pointerType !== 'mouse')) return;
+        const lock = document.pointerLockElement;
+        last = {type: event.type, target: event.target.tagName, client: [event.clientX, event.clientY],
+                locked: !!lock, stampErrorMs: event.timeStamp - start};
+        // CDP 带回登记时间。容许时钟舍入，排除上一批迟到的同坐标事件。
+        if (Math.abs(last.stampErrorMs) > 2) return;
+        // 锁定时 client 坐标冻结在锁定前的位置，只接受发给当前锁定元素的事件。
+        if (lock ? event.target !== lock : (event.clientX !== x || event.clientY !== y)) return;
         stamp ??= event.timeStamp;
         if (stamp !== event.timeStamp) return;
+        const video = document.getElementById('WelinkGameVideo');
+        const ratio = devicePixelRatio || 1;
+        const mx = video?.videoWidth ? dx * Math.round(screen.width * ratio) / video.videoWidth : dx;
+        const my = video?.videoHeight ? dy * Math.round(screen.height * ratio) / video.videoHeight : dy;
         Object.defineProperties(event, {movementX: {value: mx}, movementY: {value: my}});
-        applied = true;
+        if (event.type === 'pointerrawupdate') return;
+        applied = last;
+        if (event.type === 'mousemove') finish();
+        else setTimeout(finish, 0); // 同一派发的兼容鼠标事件仍需写入位移
     }
     for (const type of ['pointerrawupdate', 'pointermove', 'mousemove']) {
         window.addEventListener(type, move, {capture: true, signal: abort.signal});
     }
-    const timer = setTimeout(() => window.__cyanFinishMove?.(), 1000);
-    window.__cyanFinishMove = () => {
-        clearTimeout(timer);
-        abort.abort();
-        delete window.__cyanFinishMove;
-        return applied;
+    const timer = setTimeout(finish, 250);
+    window.__cyanMove = {
+        cancel() {
+            finish();
+            delete window.__cyanMove;
+        },
+        async wait() {
+            const receipt = await result;
+            if (window.__cyanMove === this) delete window.__cyanMove;
+            return receipt;
+        }
     };
-    return [x, y];
+    const start = performance.now();
+    return [x, y, (performance.timeOrigin + start) / 1000];
 })"""
 
 
@@ -367,10 +392,12 @@ class ViewBridge:
         url = urlsplit(endpoint)
         if url.scheme != 'http' or url.path not in ('', '/') or not target:
             raise ValueError('CloudWeb 转向需要 http://host:port 和页面 target-id')
+        self.target = target
         self.socket = connect(f'ws://{url.netloc}/devtools/page/{quote(target, safe="")}',
                               proxy=None, open_timeout=3, close_timeout=1)
         self.lock = Lock()
         self.serial = 0
+        self.capture_mode = None
 
     def _call(self, method, **params):
         self.serial += 1
@@ -384,7 +411,7 @@ class ViewBridge:
                 return reply['result']
 
     def _evaluate(self, expression):
-        result = self._call('Runtime.evaluate', expression=expression, returnByValue=True)
+        result = self._call('Runtime.evaluate', expression=expression, returnByValue=True, awaitPromise=True)
         if 'exceptionDetails' in result:
             raise RuntimeError(result['exceptionDetails'])
         return result['result'].get('value')
@@ -392,14 +419,20 @@ class ViewBridge:
     def move(self, dx, dy):
         with self.lock:
             try:
-                x, y = self._evaluate(f'{_ARM_MOVE}({dx},{dy})')
+                x, y, stamp = self._evaluate(f'{_ARM_MOVE}({dx * _VIEW_GAIN_X},{dy})')
                 try:
                     self._call('Input.dispatchMouseEvent', type='mouseMoved', x=x, y=y,
-                               button='none', buttons=0, modifiers=0)
-                finally:
-                    applied = self._evaluate('window.__cyanFinishMove?.()')
-                if applied is not True:
-                    raise RuntimeError('页面未捕获中心移动')
+                               timestamp=stamp, button='none', buttons=0, modifiers=0)
+                except Exception:
+                    self._evaluate('window.__cyanMove?.cancel()')
+                    raise
+                receipt = self._evaluate('window.__cyanMove?.wait()')
+                if not receipt or 'miss' in receipt:
+                    raise RuntimeError(f'页面未捕获中心移动 ({receipt or "context lost"})')
+                mode = (receipt['locked'], receipt['target'])
+                if mode != self.capture_mode:
+                    print(f'[CloudWeb] capture {receipt}', flush=True)
+                    self.capture_mode = mode
                 return True
             except Exception as exc:
                 print(f'[CloudWeb] move({dx},{dy}) failed: {exc}', file=sys.stderr, flush=True)
@@ -420,7 +453,8 @@ def cloud_controller(browser, bridge):
             return browser.connected
 
         def request_uuid(self):
-            return browser.uuid
+            # 外层在内层连接完成前也会查询 UUID。Endpoint 的 UUID 就是页面 target-id。
+            return bridge.target
 
         def get_custom_info(self):
             return browser.info
