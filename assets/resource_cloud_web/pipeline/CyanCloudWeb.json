@@ -887,6 +887,16 @@
             7
         ]
     },
+    "AutumnGoldQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "RainbowFinQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
     "MiniShellbeastQuickTeleport": {
         "all_of": [
             "__CloudWebTeleportButton"
