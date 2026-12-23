@@ -456,6 +456,35 @@ class ViewBridge:
                 return False
 
 
+def monitoring_navigation(resource):
+    # 云端边走边转会冲过传送点旁的窄弯。沿武陵原网格在折角停步，再看向下一段。
+    routes = {
+        'RainbowFin': ([792.125, 2647.875], [797.625, 2659.125], [800.125, 2660.625],
+                       [802.625, 2658.875]),
+        'AutumnGold': ([508.625, 2242.125], [504.625, 2242.125], [503.875, 2237.125],
+                       [429.125, 2236.875], [415.625, 2250.875], [412.375, 2286.375]),
+    }
+    overrides = {}
+    for name, turns in routes.items():
+        done = f'{name}QuickTeleportDone'
+        move = f'GoTo{name}Move'
+        params = resource.get_node_data(move)['action']['param']['custom_action_param']
+        zone, goal, photo_heading = params['path']
+        # 起步规划会直接选取最近的路点，跳过前置 HEADING。先在原 InWorld 守卫下独立转向。
+        overrides[done] = {
+            'action': 'Custom', 'custom_action': 'MapNavigateAction',
+            'custom_action_param': {'path': [zone, {'action': 'HEADING', 'target': turns[0]}]},
+        }
+        path = [zone]
+        for point, following in zip(turns, (*turns[1:], goal['target'])):
+            path.extend([{'action': 'NAVMESH', 'target': point}, {'action': 'HEADING', 'target': following}])
+        overrides[move] = {
+            'recognition': 'And', 'all_of': ['InWorld'],
+            'custom_action_param': {**params, 'path': [*path, goal, photo_heading]},
+        }
+    return overrides
+
+
 def cloud_controller(browser, bridge):
     # AgentClient 按 Tasker 绑定的原生句柄调用，不经过 Python 的 post_touch_move。
     from maa.context import ContextEventSink
@@ -471,6 +500,8 @@ def cloud_controller(browser, bridge):
             if detail.name in ('GiftOperatorMove', 'GiftOperatorGoAheadContact',
                                 'TrialOfSwordmancyGotoTrialArena1', 'TrialOfSwordmancyGotoTrialArena2',
                                 'GoToMiniShellbeastMove', 'GoToWaterTemperatureControllerMove',
+                                'RainbowFinQuickTeleportDone', 'AutumnGoldQuickTeleportDone',
+                                'GoToRainbowFinMove', 'GoToAutumnGoldMove',
                                 'AutoCollectValleyIVPinkBolete1Goto',
                                 'AutoCollectValleyIVKalkodendra1Goto1', 'AutoCollectValleyIVKalkodendra1Goto2',
                                 'AutoCollectValleyIVChrysodendra1Goto', 'AutoCollectValleyIVKalkonyx1Goto',
@@ -699,6 +730,8 @@ def main() -> int:
         c.register_sink(resource, controller, tasker)
 
     def run_one(entry, override, label):
+        if args.cloudweb_view and entry == 'EnvironmentMonitoringMain':
+            override = {**monitoring_navigation(resource), **override}
         print(f"[{label}] running entry={entry} override_nodes={len(override)}", flush=True)
         job = tasker.post_task(entry, override)
         job.wait()
