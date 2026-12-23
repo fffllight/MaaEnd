@@ -579,3 +579,21 @@ Kalkonyx1 沿用 PinkBolete1 的 TheHub / RockhillPassage（原 MapFind 0.934839
 - Protocolith2 / 舍得亭。第 1 次 205.39 秒通过，进程 2336106。图标 0.858172、标题「祀的画」0.997054、世界 0.959892。18:48:36 通过定位断言。245 帧中位 116 ms，243 次定位，首个 (2485.86,756.57) 得 0.833，末次 (146.474,150.856) 得 0.864。8 组 DIG，18:50:25 进入 Wait10sec，18:50:35 到 End。
 
 E 组五版均通过严格 JSON、schema、代理、开关和引用检查。各 140 节点，引用对数 263、263、264、264、264，静帧回放通过 30、30、33、33、33 例。清波寨新增 InWorld 在两张地图上均拒绝。合并上游需从新版完整 path 重建清波寨两处转角，核对网格、高度、原始 DIG 坐标与顺序。复查研发中心楼层转换、滑索交互与段名，核对快速取帧名单仍限于对应的 MapNavigateAction。原导航器的共享设备处理需单独审查，全部单测主日志中只在 Umbronyx1 第 1 次发现删除确认点击成功，无法据此判定设备是否删除或影响范围。
+
+
+## 2026-12-23 自动采集仓库快速存放后的鼠标复位
+
+2026-12-23 16:16 采集岗两轮都在最开头失败，未进入任何采集路线。第 1 轮 16:27:36–16:30:59（日志 `/tmp/mxu_collect_20261223_162736_r1.log`），第 2 轮 16:36:08–16:38:29（`/tmp/mxu_collect_20261223_163608_r2.log`），调试日志 `maafw.log` 窗口 16:27:40–16:31:00、16:36:12–16:38:30。两轮均为 `StashBackpackStashQuickSubTask` 成功后，`StashBackpackUsableItemsLimitedSubTask` 的 `StashBackpackUsableItemsStoreFull`、`StashBackpackUsableItemsStorage`、`StashBackpackSort` 反复识别失败约 2 分钟，最终 `StashBackpackUsableItemsLimitedQuickMoveKeyUp` recognition_timeout，画面停在武陵仓库，后续 `StashBackpackEnterSuccess` action_failed。
+
+根因是 `StashBackpackUsableItemsLimitedQuickMoveKeyUp` 的 `MouseMoveResetAnchor` 把鼠标复位到 (0,0)，该点不在游戏输入层；复位后下一次 Shift 单击退化成普通单击，物品未入仓，点击到 20 次上限后物品详情遮住排序按钮。
+
+改动只在 `CyanCloudWeb.json`（45 键，合并后 83 节点），runner 未改：
+
+- 覆盖 `StashBackpackUsableItemsLimitedQuickMoveKeyUp` 的 `anchor.MouseMoveResetAnchor` 为 `__CloudWebStashBackpackMouseReset`。
+- 新节点 `__CloudWebStashBackpackMouseReset` 复用 `InDijiangDepot` 双标题守卫，`TouchMove` 到标题栏空白 (440,140)，并把 `anchor.MouseMoveResetAnchor` 置空清锚。
+
+离线验证：合并 83 项 schema 零错误；`--check-agents` 三层资源 ok，go-service 107 actions / 52 recos，cpp-algo 3 actions / 11 recos。
+
+实机副本测试 r1（`/tmp/maaend-test-20261223-173644-inrv/r1`，17:44:51–19:10:05，exit 1，5114 秒）：`StashBackpackSubTask` 5 次全部通过（17:45:54、18:07:40、18:31:33、18:51:50、19:10:02），仓库卡点消失。整轮 AutoCollect 仍未通过：24 条路线 18 条 Start 成功、6 条失败（`AutoCollectValleyIVKalkodendra1Start`、`AutoCollectWulingRedBolete1Start`、`AutoCollectWulingBloodcapWulingstone1Start`、`AutoCollectWulingBloodcap1Start`、`AutoCollectWulingCosmagaric2Start`、`AutoCollectWulingProtocolith1Start`，均为对应 Goto action_failed），另有 `__MapNavigatorObstacleDevice_InteractPost` recognition_timeout 2 次，最后 `AutoCollectFinish`（FailureCollectorFinish）action_failed。以上 6 条路线失败与本次改动无关，尚未修复；本次未部署线上。
+
+合并上游时核对 `StashBackpackUsableItemsLimitedQuickMoveKeyUp` 的 anchor/JumpBack 清锚协议、`InDijiangDepot` 识别与标题栏布局，以及 (440,140) 落点。若上游已适配鼠标复位，复测后可移除该覆盖。
