@@ -1171,6 +1171,151 @@
             }
         ]
     },
+    "AnnularWaterfallQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "BambooWaterChimesQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "CloudrestEcoSiteQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "FeranmutHeartQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "FloraObservationPointQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "HangingVinesQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "MysteriousCryptidGraffitiQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "PeachTreeAtBabblesSHomeQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "PoolLotusQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "RainbowQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "SerenityGardenTianshiPillarQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "ThilluQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "TreeOfTheOldCourtyardQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "WitheredBranchesQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "AncientTreeQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "BeaconDamagedInTheBlightTideQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "CisternOriginiumSlugsQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "CleansingJadeQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "CollapsedTianshiPillarQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "EcologyNearTheFieldLogisticsDepotQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "EternalSunsetQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "IndoorCropsQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "InflatedAndGlowingBugspittingLankybeastQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "ObservantSableChestedFowlbeastQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "PierWaterwheelQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "VigorousCisternOriginiumSlugQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "WaterlampQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "XiraniteNexusQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
+    "YuanyuanManorQuickTeleport": {
+        "all_of": [
+            "__CloudWebTeleportButton"
+        ]
+    },
     "__CloudWebTeleportButton": {
         "desc": "优先原传送按钮，延迟浮层遮住图标下缘时仅在地图右下角匹配",
         "recognition": "Or",
