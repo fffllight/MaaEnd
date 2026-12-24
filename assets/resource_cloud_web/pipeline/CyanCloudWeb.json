@@ -916,6 +916,261 @@
             "wait_node": "__CloudWebTeleportButton"
         }
     },
+    "AutoDeliveryQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton"
+        ]
+    },
+    "AutoMissionEntityQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton"
+        ]
+    },
+    "AutoMissionMissionAreaQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton"
+        ]
+    },
+    "AutoMissionNpcProxyQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton"
+        ]
+    },
+    "AutoMissionPosQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton"
+        ]
+    },
+    "AnnularWaterfallQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InAnnularWaterfallMission"
+        ]
+    },
+    "AutumnGoldQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InAutumnGoldMission"
+        ]
+    },
+    "BambooWaterChimesQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InBambooWaterChimesMission"
+        ]
+    },
+    "CloudrestEcoSiteQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InCloudrestEcoSiteMission"
+        ]
+    },
+    "FeranmutHeartQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InFeranmutHeartMission"
+        ]
+    },
+    "FloraObservationPointQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InFloraObservationPointMission"
+        ]
+    },
+    "HangingVinesQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InHangingVinesMission"
+        ]
+    },
+    "MysteriousCryptidGraffitiQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InMysteriousCryptidGraffitiMission"
+        ]
+    },
+    "PeachTreeAtBabblesSHomeQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InPeachTreeAtBabblesSHomeMission"
+        ]
+    },
+    "PoolLotusQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InPoolLotusMission"
+        ]
+    },
+    "RainbowQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InRainbowMission"
+        ]
+    },
+    "SerenityGardenTianshiPillarQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InSerenityGardenTianshiPillarMission"
+        ]
+    },
+    "ThilluQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InThilluMission"
+        ]
+    },
+    "TreeOfTheOldCourtyardQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InTreeOfTheOldCourtyardMission"
+        ]
+    },
+    "WaterTemperatureControllerQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InWaterTemperatureControllerMission"
+        ]
+    },
+    "WitheredBranchesQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InWitheredBranchesMission"
+        ]
+    },
+    "AncientTreeQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InAncientTreeMission"
+        ]
+    },
+    "BeaconDamagedInTheBlightTideQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InBeaconDamagedInTheBlightTideMission"
+        ]
+    },
+    "CisternOriginiumSlugsQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InCisternOriginiumSlugsMission"
+        ]
+    },
+    "CleansingJadeQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InCleansingJadeMission"
+        ]
+    },
+    "CollapsedTianshiPillarQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InCollapsedTianshiPillarMission"
+        ]
+    },
+    "EcologyNearTheFieldLogisticsDepotQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InEcologyNearTheFieldLogisticsDepotMission"
+        ]
+    },
+    "EternalSunsetQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InEternalSunsetMission"
+        ]
+    },
+    "IndoorCropsQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InIndoorCropsMission"
+        ]
+    },
+    "InflatedAndGlowingBugspittingLankybeastQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InInflatedAndGlowingBugspittingLankybeastMission"
+        ]
+    },
+    "MiniShellbeastQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InMiniShellbeastMission"
+        ]
+    },
+    "ObservantSableChestedFowlbeastQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InObservantSableChestedFowlbeastMission"
+        ]
+    },
+    "PierWaterwheelQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InPierWaterwheelMission"
+        ]
+    },
+    "RainbowFinQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InRainbowFinMission"
+        ]
+    },
+    "VigorousCisternOriginiumSlugQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InVigorousCisternOriginiumSlugMission"
+        ]
+    },
+    "WaterlampQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InWaterlampMission"
+        ]
+    },
+    "XiraniteNexusQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton",
+            "InXiraniteNexusMission"
+        ]
+    },
+    "TrialOfSwordmancyQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton"
+        ]
+    },
+    "YuanyuanManorQuickTeleportSelect": {
+        "all_of": [
+            "__CloudWebQuickTeleportButton"
+        ]
+    },
+    "__CloudWebQuickTeleportButton": {
+        "desc": "优先原快速传送按钮，延迟浮层遮住图标下缘时仅在快速传送按钮小窗低阈值匹配",
+        "recognition": "Or",
+        "any_of": [
+            "QuickTeleportButton",
+            {
+                "recognition": "And",
+                "all_of": [
+                    "__TeleportMapAny",
+                    {
+                        "recognition": "TemplateMatch",
+                        "roi": [
+                            1040,
+                            638,
+                            46,
+                            46
+                        ],
+                        "template": [
+                            "Common/Button/WhiteConfirmButtonType1.png",
+                            "Common/Button/WhiteConfirmButtonType1Hover.png"
+                        ],
+                        "threshold": 0.7
+                    }
+                ],
+                "box_index": 1
+            }
+        ]
+    },
     "__CloudWebTeleportButton": {
         "desc": "优先原传送按钮，延迟浮层遮住图标下缘时仅在地图右下角匹配",
         "recognition": "Or",
