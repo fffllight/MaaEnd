@@ -476,22 +476,27 @@ _BALL_STATE = """(() => {
           opacity: parseFloat(getComputedStyle(w).opacity)};
 })()"""
 
-_CONFIRM_BTN = """(() => {
-  const els = [...document.querySelectorAll('button, [role=button], div')]
-    .filter(e => e.children.length === 0 && e.textContent && e.textContent.trim() === '确认退出');
-  if (!els.length) return null;
-  const r = els[els.length - 1].getBoundingClientRect();
-  return {x: r.x + r.width / 2, y: r.y + r.height / 2};
-})()"""
+def _text_btn_js(text):
+    # 按文本节点定位，不依赖标签层级（按钮文案可能裹在任意层 span 里）。
+    return """(() => {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = w.nextNode())) {
+    if (n.nodeValue && n.nodeValue.trim() === '%s') {
+      const r = n.parentElement.getBoundingClientRect();
+      return {x: r.x + r.width / 2, y: r.y + r.height / 2};
+    }
+  }
+  return null;
+})()""" % text
+
+
+_CONFIRM_BTN = _text_btn_js('确认退出')
 
 _IDLE_END_BTN = """(() => {
   if (!document.body || !document.body.innerText.includes('本次游戏已自动结束')) return null;
-  const els = [...document.querySelectorAll('button, [role=button], div')]
-    .filter(e => e.children.length === 0 && e.textContent && e.textContent.trim() === '知道了');
-  if (!els.length) return null;
-  const r = els[els.length - 1].getBoundingClientRect();
-  return {x: r.x + r.width / 2, y: r.y + r.height / 2};
-})()"""
+  return (%s);
+})()""" % _text_btn_js('知道了')
 
 
 def exit_cloud_session(bridge) -> bool:
@@ -541,8 +546,12 @@ def exit_cloud_session(bridge) -> bool:
             log('FAILED: sidebar did not open; abort without further clicks')
             return False
         bridge.click(54, 660)
-        time.sleep(0.6)
-        btn = bridge._evaluate(_CONFIRM_BTN)
+        btn = None
+        for _ in range(12):
+            time.sleep(0.4)
+            btn = bridge._evaluate(_CONFIRM_BTN)
+            if btn:
+                break
         if not btn:
             log('FAILED: confirm-exit dialog not found; abort')
             return False
