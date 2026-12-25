@@ -23,6 +23,30 @@ _专注于 Linux 平台《明日方舟：终末地》云网页版的自动化修
 - 当前跟随的上游版本：**v3.7.0**（上游发布新版后经评估、模拟验证才合并，不自动跟进）
 - 运行环境：Linux 无桌面主机 + Chrome（CDP 9333），画面基准 1280×720
 
+## 维护范围
+
+本分支只维护以下任务在云网页版下的运行，其余上游任务不在维护范围内、云端能否运行不做保证。
+
+每日 04:05 定时运行的「全套日常」（另含启动云网页版的前置项），共 13 项：
+
+| 任务 | 说明 |
+| --- | --- |
+| `GiftOperator` | 赠送干员礼物 |
+| `DijiangRewards` | 基建任务 |
+| `VisitFriends` | 拜访好友 |
+| `CreditShoppingN2` | 信用商店 |
+| `DeliveryJobs` | 转交委托 |
+| `SellProduct` | 出售产品 |
+| `AutoStockpile` | 自动囤货 |
+| `AutoEssence` | 基质刷取 |
+| `TrialOfSwordmancy` | 选剑演武 |
+| `DailyRewards` | 日常奖励领取 |
+| `EnvironmentMonitoring` | 环境监测 |
+| `AutoEcoFarm` | 生态农场 |
+| `ResourceRecycleStation` | 资源回收站 |
+
+另有「自动采集」（`AutoCollect`，周一、三、五 00:00 运行）同在维护范围内。
+
 ## 与上游的差异
 
 全部差异集中在云网页侧，不影响 PC 版默认行为：
