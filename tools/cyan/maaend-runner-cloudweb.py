@@ -433,6 +433,12 @@ class ViewBridge:
             # MaaFramework 的 CustomController 接收连续的 BGR 数组。
             return np.asarray(image.convert('RGB'))[:, :, ::-1].copy()
 
+    def click(self, x, y):
+        with self.lock:
+            for kind, buttons in (('mousePressed', 1), ('mouseReleased', 0)):
+                self._call('Input.dispatchMouseEvent', type=kind, x=x, y=y,
+                           button='left', buttons=buttons, clickCount=1)
+
     def move(self, dx, dy):
         with self.lock:
             try:
@@ -454,6 +460,80 @@ class ViewBridge:
             except Exception as exc:
                 print(f'[CloudWeb] move({dx},{dy}) failed: {exc}', file=sys.stderr, flush=True)
                 return False
+
+
+_BALL_STATE = """(() => {
+  const w = document.querySelector('.e4MbkW');
+  if (!w) return null;
+  const r = w.getBoundingClientRect();
+  return {x: r.x, y: r.y, w: r.width, h: r.height,
+          opacity: parseFloat(getComputedStyle(w).opacity)};
+})()"""
+
+_CONFIRM_BTN = """(() => {
+  const els = [...document.querySelectorAll('button, [role=button], div')]
+    .filter(e => e.children.length === 0 && e.textContent && e.textContent.trim() === '确认退出');
+  if (!els.length) return null;
+  const r = els[els.length - 1].getBoundingClientRect();
+  return {x: r.x + r.width / 2, y: r.y + r.height / 2};
+})()"""
+
+
+def exit_cloud_session(bridge) -> bool:
+    """任务收尾：退出云会话终止计费。状态机逐步校验，对不上就停手，绝不盲点。
+
+    链路（1280x720，2026-12-25 实机标定）：解锁指针 → 点左上角悬浮球露出处
+    (18,54) 展开 → 紧接着点 (54,54) 开左侧边栏 → 点「退出游戏」(54,660)
+    → 确认弹窗点「确认退出」→ 回到云主界面（video 元素消失）即成功。
+    已经在主界面（无 video）时直接跳过。
+    """
+    def log(msg):
+        print(f'[CloudExit] {msg}', flush=True)
+
+    try:
+        if not bridge._evaluate("!!document.querySelector('video')"):
+            log('no video element; already at cloud main page, skip')
+            return True
+        if bridge._evaluate('document.pointerLockElement != null'):
+            bridge._evaluate('document.exitPointerLock()')
+            time.sleep(0.5)
+        # 悬浮球展开后会自行收回，展开与开栏两击必须连着点。
+        opened = False
+        for attempt in range(2):
+            bridge.click(18, 54)
+            time.sleep(0.3)
+            ball = bridge._evaluate(_BALL_STATE)
+            if not ball or ball['opacity'] < 0.99 or ball['x'] < -1:
+                log(f'ball not expanded (attempt {attempt + 1}): {ball}')
+                continue
+            bridge.click(54, 54)
+            time.sleep(0.4)
+            ball = bridge._evaluate(_BALL_STATE)
+            if ball and ball['h'] > 700:
+                opened = True
+                break
+            log(f'sidebar not open (attempt {attempt + 1}): {ball}')
+        if not opened:
+            log('FAILED: sidebar did not open; abort without further clicks')
+            return False
+        bridge.click(54, 660)
+        time.sleep(0.6)
+        btn = bridge._evaluate(_CONFIRM_BTN)
+        if not btn:
+            log('FAILED: confirm-exit dialog not found; abort')
+            return False
+        bridge.click(int(btn['x']), int(btn['y']))
+        time.sleep(3)
+        gone = bridge._evaluate("!document.querySelector('video')")
+        ball = bridge._evaluate(_BALL_STATE)
+        if gone and not ball:
+            log('session exited; back at cloud main page, billing stopped')
+            return True
+        log(f'FAILED: session still active (video_gone={gone}, ball={ball})')
+        return False
+    except Exception as exc:  # noqa: BLE001
+        log(f'FAILED: {exc}')
+        return False
 
 
 def monitoring_navigation(resource):
@@ -636,6 +716,10 @@ def main() -> int:
     ap.add_argument("--mxu-config", default=str(ROOT / "config" / "mxu-MaaEnd.json"))
     ap.add_argument("--cloudweb-view", action="store_true",
                     help="CloudWeb Endpoint 专用，桥接 4 号相对转向（需要 websockets>=15）")
+    ap.add_argument("--exit-cloud", action="store_true",
+                    help="任务跑完后退出云会话终止计费（收尾步，逐步校验状态）")
+    ap.add_argument("--exit-cloud-only", action="store_true",
+                    help="不跑任务，只执行退出云会话收尾步")
     args = ap.parse_args()
     if args.cloudweb_view:
         if args.launch or args.controller_name != "CloudWeb":
@@ -662,8 +746,28 @@ def main() -> int:
             print(f"{p.target_id}  {p.title!r}  {p.url}")
         return 0
 
+    # ---- exit cloud only
+    if args.exit_cloud_only:
+        conn = BrowserConnection(mode=MaaBrowserConnectionModeEnum.Endpoint, endpoint=args.endpoint)
+        target = args.target_id
+        if not target:
+            pages = Toolkit.find_browser_pages(conn)
+            if args.match_url:
+                hit = [p for p in pages if args.match_url in p.url]
+                if hit:
+                    target = hit[0].target_id
+        if not target:
+            print("no target page; pass --target-id or --match-url", file=sys.stderr)
+            return 2
+        bridge = ViewBridge(args.endpoint, target)
+        try:
+            return 0 if exit_cloud_session(bridge) else 1
+        finally:
+            bridge.socket.close()
+
     # ---- controller
     controller = None
+    target = args.target_id
     if args.launch:
         conn = BrowserConnection(
             mode=MaaBrowserConnectionModeEnum.Launch,
@@ -721,6 +825,15 @@ def main() -> int:
             p.terminate()
         return 0
 
+    def do_exit_cloud() -> bool:
+        if not args.exit_cloud or args.launch or not target:
+            return True
+        bridge = ViewBridge(args.endpoint, target)
+        try:
+            return exit_cloud_session(bridge)
+        finally:
+            bridge.socket.close()
+
     # ---- run
     if controller is None:
         print("need --launch or --endpoint", file=sys.stderr)
@@ -768,9 +881,12 @@ def main() -> int:
         print("=== MXU instance summary ===", flush=True)
         for tname, ok in results:
             print(f"  {'OK ' if ok else 'FAIL'} {tname}", flush=True)
+        exit_ok = do_exit_cloud()
         for _, _, p in clients:
             p.terminate()
-        return 0 if all(ok for _, ok in results) else 1
+        if not all(ok for _, ok in results):
+            return 1
+        return 0 if exit_ok else 3
 
     if args.task:
         entry, override = iface.resolve_task(args.task)
@@ -784,9 +900,10 @@ def main() -> int:
     if args.screenshot:
         shot(args.screenshot)
 
+    exit_ok = do_exit_cloud()
     for _, _, p in clients:
         p.terminate()
-    return 0
+    return 0 if exit_ok else 3
 
 
 if __name__ == "__main__":
