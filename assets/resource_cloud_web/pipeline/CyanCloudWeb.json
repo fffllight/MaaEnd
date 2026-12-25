@@ -1356,6 +1356,10 @@
             }
         ]
     },
+    "AutoEssenceClickEssenceStartButtonText": {
+        "desc": "云网页覆盖：OCR 搜索框改引 __CloudWebEssenceStartConfirm 的命中框，不再依赖 0.9 阈值的 WhiteConfirmButtonType1（云网页下约0.81未达阈值时原 roi 取不到框）",
+        "roi": "__CloudWebEssenceStartConfirm"
+    },
     "__CloudWebTeleportButton": {
         "desc": "优先原传送按钮，延迟浮层遮住图标下缘时仅在地图右下角匹配",
         "recognition": "Or",
