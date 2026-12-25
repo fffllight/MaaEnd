@@ -1316,6 +1316,46 @@
             "__CloudWebTeleportButton"
         ]
     },
+    "AutoEssenceClickEssenceStartPrepare": {
+        "all_of": [
+            "__CloudWebEssenceStartConfirm",
+            "AutoEssenceClickEssenceStartButtonText"
+        ]
+    },
+    "AutoEssenceClickEssenceStartButton": {
+        "all_of": [
+            "__CloudWebEssenceStartConfirm",
+            "AutoEssenceClickEssenceStartButtonText"
+        ]
+    },
+    "AutoEssenceDismissWarningSanityLowUseSpMedication": {
+        "all_of": [
+            "__CloudWebEssenceStartConfirm",
+            "AutoEssenceClickEssenceStartButtonText"
+        ]
+    },
+    "__CloudWebEssenceStartConfirm": {
+        "desc": "优先原白色确认按钮，淤积点面板内开启挑战按钮在云网页下模板分约0.85未达0.9时于右下角小窗低阈值兜底",
+        "recognition": "Or",
+        "any_of": [
+            "WhiteConfirmButtonType1",
+            {
+                "recognition": "TemplateMatch",
+                "roi": [
+                    1020,
+                    600,
+                    260,
+                    110
+                ],
+                "template": [
+                    "Common/Button/WhiteConfirmButtonType1.png",
+                    "Common/Button/WhiteConfirmButtonType1Hover.png"
+                ],
+                "threshold": 0.8,
+                "order_by": "Score"
+            }
+        ]
+    },
     "__CloudWebTeleportButton": {
         "desc": "优先原传送按钮，延迟浮层遮住图标下缘时仅在地图右下角匹配",
         "recognition": "Or",
