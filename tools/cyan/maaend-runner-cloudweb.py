@@ -434,10 +434,16 @@ class ViewBridge:
             return np.asarray(image.convert('RGB'))[:, :, ::-1].copy()
 
     def click(self, x, y):
+        # 与实测可用的 ops 工具 click.mjs 对齐：先 mouseMoved 悬停，再按下/抬起。
         with self.lock:
-            for kind, buttons in (('mousePressed', 1), ('mouseReleased', 0)):
-                self._call('Input.dispatchMouseEvent', type=kind, x=x, y=y,
-                           button='left', buttons=buttons, clickCount=1)
+            self._call('Input.dispatchMouseEvent', type='mouseMoved', x=x, y=y,
+                       button='none', buttons=0)
+            time.sleep(0.15)
+            self._call('Input.dispatchMouseEvent', type='mousePressed', x=x, y=y,
+                       button='left', buttons=1, clickCount=1)
+            time.sleep(0.08)
+            self._call('Input.dispatchMouseEvent', type='mouseReleased', x=x, y=y,
+                       button='left', buttons=0, clickCount=1)
 
     def move(self, dx, dy):
         with self.lock:
@@ -478,6 +484,15 @@ _CONFIRM_BTN = """(() => {
   return {x: r.x + r.width / 2, y: r.y + r.height / 2};
 })()"""
 
+_IDLE_END_BTN = """(() => {
+  if (!document.body || !document.body.innerText.includes('本次游戏已自动结束')) return null;
+  const els = [...document.querySelectorAll('button, [role=button], div')]
+    .filter(e => e.children.length === 0 && e.textContent && e.textContent.trim() === '知道了');
+  if (!els.length) return null;
+  const r = els[els.length - 1].getBoundingClientRect();
+  return {x: r.x + r.width / 2, y: r.y + r.height / 2};
+})()"""
+
 
 def exit_cloud_session(bridge) -> bool:
     """任务收尾：退出云会话终止计费。状态机逐步校验，对不上就停手，绝不盲点。
@@ -491,6 +506,15 @@ def exit_cloud_session(bridge) -> bool:
         print(f'[CloudExit] {msg}', flush=True)
 
     try:
+        idle_btn = bridge._evaluate(_IDLE_END_BTN)
+        if idle_btn:
+            # 空闲自动结束的提示盖满全屏，会拦掉悬浮球的点击；点掉后会话即已终止。
+            bridge.click(int(idle_btn['x']), int(idle_btn['y']))
+            time.sleep(2)
+            if not bridge._evaluate("!!document.querySelector('video')"):
+                log('idle auto-end dialog dismissed; session already ended')
+                return True
+            log('idle auto-end dialog dismissed; continue exit chain')
         if not bridge._evaluate("!!document.querySelector('video')"):
             log('no video element; already at cloud main page, skip')
             return True
