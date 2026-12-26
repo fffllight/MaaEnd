@@ -28,6 +28,7 @@ import re
 import subprocess
 import sys
 import time
+from contextlib import ExitStack
 from pathlib import Path
 
 ROOT = Path.home() / "maaend"
@@ -284,16 +285,28 @@ def load_resource(iface: Interface, controller_name: str):
 AGENTS = ("agent/go-service", "agent/cpp-algo")
 
 
-def start_agents(resource, env: dict):
+def stop_agent(proc: subprocess.Popen) -> None:
+    if proc.poll() is not None:
+        return
+    proc.terminate()
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+
+
+def start_agents(resource, env: dict, stack: ExitStack):
     """每个 agent 一个 AgentClient（一个 Client 只接受一个 AgentServer 连接）。"""
     from maa.agent_client import AgentClient
+
+    for rel in AGENTS:
+        if not (ROOT / rel).is_file():
+            raise FileNotFoundError(f"missing agent: {ROOT / rel}")
 
     clients = []
     for rel in AGENTS:
         exe = ROOT / rel
-        if not exe.exists():
-            print(f"[warn] missing agent: {exe}", file=sys.stderr)
-            continue
         client = AgentClient()
         p = subprocess.Popen(
             [str(exe), client.identifier],
@@ -302,11 +315,37 @@ def start_agents(resource, env: dict):
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-        client.bind(resource)
-        ok = client.connect()
-        print(f"agent {rel}: pid={p.pid} connect={ok} alive={client.alive}")
+        # 先登记回收，覆盖当前 client 绑定失败和下一个进程启动失败的路径。
+        stack.callback(stop_agent, p)
+        if not client.bind(resource):
+            raise RuntimeError(f"agent {rel}: bind failed")
+        if not client.connect():
+            raise RuntimeError(f"agent {rel}: connect failed")
+        print(f"agent {rel}: pid={p.pid} connect=True alive={client.alive}")
         clients.append((rel, client, p))
     return clients
+
+
+def wait_for_agents(clients) -> None:
+    # go-service 在高负载下可能需要十几秒。每轮都重新确认两端，避免沿用失联前的注册结果。
+    deadline = time.monotonic() + 60
+    while True:
+        counts = {}
+        for rel, client, proc in clients:
+            code = proc.poll()
+            if code is not None:
+                raise RuntimeError(f"agent {rel}: exited with code {code}")
+            if client.alive:
+                counts[rel] = len(client.custom_action_list)
+        pending = [rel for rel in AGENTS if not counts.get(rel)]
+        if not pending:
+            break
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"agents not ready: {', '.join(pending)}")
+        time.sleep(1)
+
+    for rel, client, _ in clients:
+        print(f"agent {rel}: actions={counts[rel]} recos={len(client.custom_recognition_list)}")
 
 
 def build_env() -> dict:
@@ -764,6 +803,11 @@ def main() -> int:
         except ImportError:
             ap.error("--cloudweb-view 需要安装 websockets>=15")
 
+    with ExitStack() as stack:
+        return run(args, stack)
+
+
+def run(args: argparse.Namespace, stack: ExitStack) -> int:
     from maa.controller import BrowserController
     from maa.define import BrowserConnection, MaaBrowserConnectionModeEnum
     from maa.tasker import Tasker
@@ -840,22 +884,14 @@ def main() -> int:
     env = build_env()
     if args.cloudweb_view:
         env['PI_CONTROLLER'] = json.dumps({'name': 'CloudWeb', 'type': 'Win32'})
-    clients = start_agents(resource, env)
-    # go-service 注册比较慢（高负载下要十几秒），等它连上
-    deadline = time.time() + 60
-    while time.time() < deadline:
-        if any(c.custom_action_list for _, c, _ in clients):
-            break
-        time.sleep(1)
-    for rel, c, _ in clients:
-        try:
-            print(f"agent {rel}: actions={len(c.custom_action_list)} recos={len(c.custom_recognition_list)}")
-        except Exception as e:  # noqa: BLE001
-            print(f"agent {rel}: list failed: {e}")
+    try:
+        clients = start_agents(resource, env, stack)
+        wait_for_agents(clients)
+    except (OSError, RuntimeError) as exc:
+        print(f"agent startup failed: {exc}", file=sys.stderr)
+        return 1
 
     if args.check_agents:
-        for _, _, p in clients:
-            p.terminate()
         return 0
 
     def do_exit_cloud() -> bool:
@@ -872,8 +908,14 @@ def main() -> int:
         print("need --launch or --endpoint", file=sys.stderr)
         return 2
     print("connecting controller ...")
-    controller.post_connection().wait()
-    print("connected:", controller.connected() if args.cloudweb_view else controller.connected)
+    if not controller.post_connection().wait().succeeded:
+        print("controller connection failed", file=sys.stderr)
+        return 1
+    connected = controller.connected() if args.cloudweb_view else controller.connected
+    print("connected:", connected)
+    if not connected:
+        print("controller disconnected", file=sys.stderr)
+        return 1
 
     tasker = Tasker()
     tasker.bind(resource, controller)
@@ -914,28 +956,24 @@ def main() -> int:
         print("=== MXU instance summary ===", flush=True)
         for tname, ok in results:
             print(f"  {'OK ' if ok else 'FAIL'} {tname}", flush=True)
-        exit_ok = do_exit_cloud()
-        for _, _, p in clients:
-            p.terminate()
-        if not all(ok for _, ok in results):
-            return 1
-        return 0 if exit_ok else 3
-
-    if args.task:
-        entry, override = iface.resolve_task(args.task)
-    elif args.entry:
-        entry, override = args.entry, {}
+        tasks_ok = all(ok for _, ok in results)
     else:
-        print("need --task or --entry or --mxu-instance", file=sys.stderr)
-        return 2
+        if args.task:
+            entry, override = iface.resolve_task(args.task)
+        elif args.entry:
+            entry, override = args.entry, {}
+        else:
+            print("need --task or --entry or --mxu-instance", file=sys.stderr)
+            return 2
 
-    run_one(entry, override, args.task or entry)
-    if args.screenshot:
-        shot(args.screenshot)
+        tasks_ok = run_one(entry, override, args.task or entry)
+        if args.screenshot:
+            shot(args.screenshot)
 
+    # 任务失败也执行收尾，优先向调用方报告任务本身的失败。
     exit_ok = do_exit_cloud()
-    for _, _, p in clients:
-        p.terminate()
+    if not tasks_ok:
+        return 1
     return 0 if exit_ok else 3
 
 
