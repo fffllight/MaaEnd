@@ -634,6 +634,24 @@ def monitoring_navigation(resource):
             'recognition': 'And', 'all_of': ['InWorld'],
             'custom_action_param': {**params, 'path': [*path, goal, photo_heading]},
         }
+    # Flora 传送段（2026-12-27 实机取证）：传送确认点击偶发不生效、画面留在
+    # 传送地图上时，QuickTeleportDone 的 InWorld（Or）会被地图右上角图标误命中
+    # （ProtosyncMenuButton 0.731），Move 随即在地图界面空等小地图 GPS 90 秒
+    # 直到超时（cpp 日志 YOLO 'None' ×94、有效定位 0 次）。两处顶法：
+    # 1. 完成守卫收紧为两个大世界 HUD 按钮同时命中——地图界面上
+    #    RegionalDevelopmentButton 实测最高 0.334（阈值 0.8），误放行堵死；
+    # 2. 传送点击固定落在确认图标框中心（三轮匹配框均为 [1210,648,26,26]，
+    #    此前随机点落到框角 (1212,665) 未生效），且点击节点 next 超时
+    #    （失败的正是该节点）时经 on_error 重点一次，max_hit=3 有界。
+    overrides['FloraObservationPointQuickTeleportDone'] = {
+        'recognition': 'And',
+        'all_of': ['ProtosyncMenuButton', 'RegionalDevelopmentButton'],
+    }
+    overrides['FloraObservationPointQuickTeleport'] = {
+        'target': [1223, 661],
+        'on_error': ['FloraObservationPointQuickTeleport'],
+        'max_hit': 3,
+    }
     return overrides
 
 
