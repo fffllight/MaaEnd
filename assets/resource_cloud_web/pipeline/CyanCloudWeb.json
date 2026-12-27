@@ -708,11 +708,33 @@
         }
     },
     "GiftOperatorGoAheadContact": {
-        "recognition": "And",
-        "all_of": [
-            "InDijiangWorld"
+        "desc": "朝联络台短步接近；场景守卫除原 InDijiangWorld 外加枢纽按钮低阈值兜底（青色主题帧实测模板分仅 0.70/0.74、原阈值 0.8 永不命中，接近动作整轮未触发）",
+        "recognition": "Or",
+        "any_of": [
+            {
+                "recognition": "And",
+                "all_of": [
+                    "InDijiangWorld"
+                ]
+            },
+            "__CyanDijiangNexusLoose"
         ],
         "max_hit": 9
+    },
+    "__CyanDijiangNexusLoose": {
+        "desc": "帝江号大世界控制枢纽按钮低阈值版（与上游 ControlNexusButton 同 roi/模板，阈值 0.8→0.65），仅作 GiftOperatorGoAheadContact 的守卫兜底",
+        "recognition": "TemplateMatch",
+        "roi": [
+            100,
+            0,
+            300,
+            100
+        ],
+        "template": [
+            "SceneManager/ControlNexus.png",
+            "SceneManager/ControlNexusWithTips.png"
+        ],
+        "threshold": 0.65
     },
     "GiftOperatorCheckSelected1": {
         "desc": "确认第一个干员已选中：原链锚点会漂移（实测失败帧锚到邻卡、OCR 把角标旁读成 0），加选中态亮青色边框/角标的实测兜底",
