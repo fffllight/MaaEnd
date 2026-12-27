@@ -473,6 +473,55 @@ class ViewBridge:
             raise RuntimeError(result['exceptionDetails'])
         return result['result'].get('value')
 
+    def prepare_cloud_input(self):
+        # 仅在进云前显式运行。旧标签在无 video、已有焦点时也可能只收
+        # pointerrawupdate。用临时遮罩实测一次，不在游戏中试点或刷新。
+        ready = """(() => {
+          const text = document.body?.innerText || '';
+          if (location.origin !== 'https://endfield.hypergryph.com' ||
+              location.pathname !== '/cloud' || document.querySelector('video') ||
+              /验证码|滑块|异地|其他设备|其它设备|别处|重新登录|下线|排队中|自动结束/.test(text)) return false;
+          return document.readyState === 'complete' && innerWidth === 1280 && innerHeight === 720 &&
+                 text.includes('开始游戏') && text.includes('免费时长') && text.includes('付费时长');
+        })()"""
+        for attempt in range(2):
+            if not self._evaluate(ready):
+                return False
+            armed = self._evaluate("""(() => {
+              const box = document.createElement('div'), ctl = new AbortController();
+              box.style.cssText = 'position:fixed;inset:300px auto auto 500px;width:200px;height:100px;z-index:2147483647';
+              document.body.append(box);
+              const seen = [];
+              window.__cyanInputProbe = () => {
+                clearTimeout(timer); ctl.abort(); box.remove(); delete window.__cyanInputProbe;
+                return seen.join(',');
+              };
+              const timer = setTimeout(window.__cyanInputProbe, 5000);
+              for (const t of ['pointerdown','pointerup','click']) {
+                box.addEventListener(t, e => {
+                  e.preventDefault(); e.stopPropagation();
+                  if (e.isTrusted && e.button === 0) seen.push(t);
+                }, {signal:ctl.signal});
+              }
+              return document.elementFromPoint(570,340) === box;
+            })()""")
+            try:
+                if not armed:
+                    return False
+                self.click(570, 340)
+            finally:
+                seen = self._evaluate('window.__cyanInputProbe?.()')
+            ok = seen == 'pointerdown,pointerup,click'
+            print(f'[CloudWeb] landing mouse receipt={ok} reloads={attempt}', flush=True)
+            if ok or attempt or seen != '' or not self._evaluate(ready):
+                return ok
+            self._call('Page.reload')
+            for _ in range(40):
+                time.sleep(0.5)
+                if self._evaluate(ready):
+                    break
+        return False
+
     def navigation_frame(self):
         import base64
         import io
@@ -843,6 +892,8 @@ def main() -> int:
                     help="CloudWeb Endpoint 专用，桥接 4 号相对转向（需要 websockets>=15）")
     ap.add_argument("--exit-cloud", action="store_true",
                     help="任务跑完后退出云会话终止计费（收尾步，逐步校验状态）")
+    ap.add_argument("--prepare-cloud-input", action="store_true",
+                    help="进云前单独运行：仅在云首页检查鼠标，完全无回执时刷新一次并复验")
     ap.add_argument("--exit-cloud-only", action="store_true",
                     help="不跑任务，只执行退出云会话收尾步")
     args = ap.parse_args()
@@ -877,7 +928,12 @@ def run(args: argparse.Namespace, stack: ExitStack) -> int:
         return 0
 
     # ---- exit cloud only
-    if args.exit_cloud_only:
+    if args.prepare_cloud_input and (args.launch or args.task or args.entry or args.mxu_instance or
+                                     args.exit_cloud_only or args.exit_cloud or args.check_agents or
+                                     args.controller_name != 'CloudWeb'):
+        print('进云前输入检查必须单独运行', file=sys.stderr)
+        return 2
+    if args.exit_cloud_only or args.prepare_cloud_input:
         conn = BrowserConnection(mode=MaaBrowserConnectionModeEnum.Endpoint, endpoint=args.endpoint)
         target = args.target_id
         if not target:
@@ -891,6 +947,8 @@ def run(args: argparse.Namespace, stack: ExitStack) -> int:
             return 2
         bridge = ViewBridge(args.endpoint, target)
         try:
+            if args.prepare_cloud_input:
+                return 0 if bridge.prepare_cloud_input() else 1
             return 0 if exit_cloud_session(bridge) else 1
         finally:
             bridge.socket.close()
