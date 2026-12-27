@@ -438,6 +438,7 @@ class ViewBridge:
         self.lock = Lock()
         self.serial = 0
         self.capture_mode = None
+        self.flora_reset_used = False
         self.ensure_focus()
 
     def ensure_focus(self):
@@ -550,17 +551,56 @@ class ViewBridge:
             self._call('Input.dispatchMouseEvent', type='mouseReleased', x=x, y=y,
                        button='left', buttons=0, clickCount=1)
 
-    def move(self, dx, dy):
+    def _reset_flora_lock(self):
+        # 首墩传送后实测 DOM 未锁，但 Chromium 报 Pointer is already locked。
+        # exitPointerLock 无效；短暂让出前台可释放浏览器残锁，不能刷新实机。
+        if not self._evaluate("""(() => {
+            const v = document.querySelector('video#WelinkGameVideo');
+            return location.origin === 'https://endfield.hypergryph.com' &&
+                location.pathname === '/cloud' && v && !v.paused && v.readyState >= 3 &&
+                !document.pointerLockElement && document.elementFromPoint(640,360) === v &&
+                innerWidth === 1280 && innerHeight === 720 && !document.hidden;
+        })()"""):
+            return False
+        self.flora_reset_used = True
+        print('[CloudWeb] Flora raw-only: cycle foreground once', flush=True)
+        self._call('Emulation.setFocusEmulationEnabled', enabled=False)
+        try:
+            tab = self._call('Target.createTarget', url='about:blank', background=False)['targetId']
+            try:
+                self._call('Target.activateTarget', targetId=tab)
+                time.sleep(0.5)
+            finally:
+                try:
+                    self._call('Page.bringToFront')
+                finally:
+                    self._call('Target.closeTarget', targetId=tab)
+        finally:
+            self._call('Emulation.setFocusEmulationEnabled', enabled=True)
+        time.sleep(0.25)
+        return self._evaluate('!document.hidden && document.hasFocus()')
+
+    def _move_once(self, dx, dy):
+        x, y, stamp = self._evaluate(f'{_ARM_MOVE}({dx * _VIEW_GAIN_X},{dy})')
+        try:
+            self._call('Input.dispatchMouseEvent', type='mouseMoved', x=x, y=y,
+                       timestamp=stamp, button='none', buttons=0, modifiers=0)
+        except Exception:
+            self._evaluate('window.__cyanMove?.cancel()')
+            raise
+        return self._evaluate('window.__cyanMove?.wait()')
+
+    def move(self, dx, dy, *, flora=False):
         with self.lock:
             try:
-                x, y, stamp = self._evaluate(f'{_ARM_MOVE}({dx * _VIEW_GAIN_X},{dy})')
-                try:
-                    self._call('Input.dispatchMouseEvent', type='mouseMoved', x=x, y=y,
-                               timestamp=stamp, button='none', buttons=0, modifiers=0)
-                except Exception:
-                    self._evaluate('window.__cyanMove?.cancel()')
-                    raise
-                receipt = self._evaluate('window.__cyanMove?.wait()')
+                receipt = self._move_once(dx, dy)
+                miss = (receipt or {}).get('miss')
+                if (flora and not self.flora_reset_used and isinstance(miss, dict)
+                        and miss.get('type') == 'pointerrawupdate' and miss.get('target') == 'VIDEO'
+                        and miss.get('locked') is False and miss.get('client') == [640, 360]
+                        and self._reset_flora_lock()):
+                    self.capture_mode = None
+                    receipt = self._move_once(dx, dy)
                 if not receipt or 'miss' in receipt:
                     raise RuntimeError(f'页面未捕获中心移动 ({receipt or "context lost"})')
                 mode = (receipt['locked'], receipt['target'])
@@ -755,8 +795,11 @@ def cloud_controller(browser, bridge):
     # 监测点 Move 的差别只剩取帧延迟，故一并纳入（含 AfterFight 变体）。
     class NavigationSink(ContextEventSink):
         active = False
+        flora = False
 
         def on_node_action(self, context, noti_type, detail):
+            if detail.name in ('GoToFloraObservationPointMove', 'GoToFloraObservationPointMoveAfterFight'):
+                self.flora = noti_type == NotificationType.Starting
             if detail.name in ('GiftOperatorMove', 'GiftOperatorGoAheadContact',
                                 'TrialOfSwordmancyGotoTrialArena1', 'TrialOfSwordmancyGotoTrialArena2',
                                 'GoToMiniShellbeastMove', 'GoToWaterTemperatureControllerMove',
@@ -830,7 +873,7 @@ def cloud_controller(browser, bridge):
         def touch_move(self, contact, x, y, pressure):
             if contact == 4 and pressure == 0 and not self.side_down:
                 # 与 SendCloudWebViewDeltaSync 共用 1280×720 工作坐标。
-                return bridge.move(x - 640, y - 360)
+                return bridge.move(x - 640, y - 360, flora=self.navigation.flora)
             return browser.post_touch_move(x, y, contact, pressure).wait().succeeded
 
         def touch_up(self, contact):
