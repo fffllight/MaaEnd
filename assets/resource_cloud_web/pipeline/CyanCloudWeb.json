@@ -714,6 +714,48 @@
         ],
         "max_hit": 9
     },
+    "GiftOperatorCheckSelected1": {
+        "desc": "确认第一个干员已选中：原链锚点会漂移（实测失败帧锚到邻卡、OCR 把角标旁读成 0），加选中态亮青色边框/角标的实测兜底",
+        "recognition": "Or",
+        "any_of": [
+            "__GiftOperatorCheckSelectedChain",
+            "__GiftOperatorSelectedCyan"
+        ]
+    },
+    "__GiftOperatorCheckSelectedChain": {
+        "desc": "上游原判定链的等义副本（信赖图标→标签色→文字色→数字 OCR）",
+        "recognition": "And",
+        "all_of": [
+            "GiftOperatorTrustIcon",
+            "GiftOperatorCheckSelectedLabelColor",
+            "GiftOperatorCheckSelectedTextColor",
+            "GiftOperatorCheckSelectedText1"
+        ]
+    },
+    "__GiftOperatorSelectedCyan": {
+        "desc": "选中干员卡顶部的亮青色边框与角标：失败帧实测簇 790px、HSV≈(91,255,255)；未选中态的礼物图标 V≈152 被亮度下限排除",
+        "recognition": "ColorMatch",
+        "method": 40,
+        "roi": [
+            530,
+            160,
+            690,
+            190
+        ],
+        "lower": [
+            85,
+            180,
+            180
+        ],
+        "upper": [
+            97,
+            255,
+            255
+        ],
+        "count": 250,
+        "connected": true,
+        "order_by": "Area"
+    },
     "GiftOperatorTurnEast": {
         "desc": "呼叫干员后从联络台朝交互区短步接近，按实际站位修正向东的偏角",
         "recognition": "And",
