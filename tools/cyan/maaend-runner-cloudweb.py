@@ -438,6 +438,23 @@ class ViewBridge:
         self.lock = Lock()
         self.serial = 0
         self.capture_mode = None
+        self.ensure_focus()
+
+    def ensure_focus(self):
+        # 页面无焦点时 CDP 输入会被静默丢弃（2026-12-27 实机取证：同一点击
+        # 时而生效时而不生效，window 只收到 pointerrawupdate；入口 Alt+点击
+        # 开菜单 3 次全失、Flora 传送点击 3 轮均未生效而退回主菜单）。
+        # 实测有效的恢复手段就是 bringToFront + 焦点模拟，且连接保持期间
+        # 输入才稳定。ViewBridge 只在 cloudweb-view / 云会话路径构造，
+        # 因此在这里统一确保，不影响其他控制器路径。失败只记日志：
+        # 焦点确保是增强，不是连接本身的前置条件。
+        try:
+            with self.lock:
+                self._call('Page.bringToFront')
+                self._call('Emulation.setFocusEmulationEnabled', enabled=True)
+            print('[CloudWeb] page focus ensured (bringToFront + focus emulation)', flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f'[CloudWeb] focus ensure failed: {exc}', file=sys.stderr, flush=True)
 
     def _call(self, method, **params):
         self.serial += 1
@@ -663,6 +680,9 @@ def cloud_controller(browser, bridge):
 
     # 原生 PNG 在云端导航时每帧耗时约 800 ms，减小转弯、停车时的反馈延迟。
     # 只有这些导航动作运行期间使用 JPEG，外层交互识别和其他任务仍取原生截图。
+    # Flora 的 Move 此前独缺于名单：2026-12-27 08:25 实测它用原生 PNG 取帧时
+    # 85 秒内 MapLocator 87 次定位全 null（YOLO 'None'），与同名单内其他
+    # 监测点 Move 的差别只剩取帧延迟，故一并纳入（含 AfterFight 变体）。
     class NavigationSink(ContextEventSink):
         active = False
 
@@ -670,6 +690,7 @@ def cloud_controller(browser, bridge):
             if detail.name in ('GiftOperatorMove', 'GiftOperatorGoAheadContact',
                                 'TrialOfSwordmancyGotoTrialArena1', 'TrialOfSwordmancyGotoTrialArena2',
                                 'GoToMiniShellbeastMove', 'GoToWaterTemperatureControllerMove',
+                                'GoToFloraObservationPointMove', 'GoToFloraObservationPointMoveAfterFight',
                                 'RainbowFinQuickTeleportDone', 'AutumnGoldQuickTeleportDone',
                                 'GoToRainbowFinMove', 'GoToAutumnGoldMove',
                                 'GotoTriggerPointMove_VFTheHub', 'GotoTriggerPointMove_VFOriginLodespring',
@@ -943,6 +964,10 @@ def run(args: argparse.Namespace, stack: ExitStack) -> int:
         c.register_sink(resource, controller, tasker)
 
     def run_one(entry, override, label):
+        if args.cloudweb_view:
+            # 每个任务开跑前再确保一次焦点：长任务中页面可能被其他操作
+            # 抢焦点，构造时的一次确保覆盖不到后续任务。
+            bridge.ensure_focus()
         if args.cloudweb_view and entry == 'EnvironmentMonitoringMain':
             override = {**monitoring_navigation(resource), **override}
         print(f"[{label}] running entry={entry} override_nodes={len(override)}", flush=True)
