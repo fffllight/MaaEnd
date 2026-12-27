@@ -669,6 +669,20 @@ def monitoring_navigation(resource):
         'on_error': ['FloraObservationPointQuickTeleport'],
         'max_hit': 3,
     }
+    # 入口开菜单改走键盘（2026-12-27 第 3 轮输入探针，/tmp/envmon_r3_probe/）：
+    # 三种点击通道各试 2 次全灭——MaaFW 控制器 Alt+点击的 click 根本进不了
+    # 页面（window 监听只收到 Alt keydown 与 pointerrawupdate，无
+    # pointerdown/mousedown），触摸被游戏当成场景操作（角色转身/挥击），
+    # DOM 合成事件无反应；第 2 轮的 ViewBridge 焦点确保也救不回鼠标通道。
+    # 只有键盘事件稳定送达：post_click_key(27) 实测一次打开菜单总列表
+    # （InMenuList 三处 OCR 特征文字均落在各自 roi 内），再按一次关回大世界。
+    # 故本任务内把 __ScenePrivateWorldEnterMenuList 的动作换成 ClickKey ESC；
+    # 识别（WorldMenu 图标）不变，节点仍只在大世界命中时触发，ESC 的开/关
+    # 切换即使偶发多按一次也会被父级 next 循环的重试纠回。
+    overrides['__ScenePrivateWorldEnterMenuList'] = {
+        'action': 'ClickKey',
+        'key': 27,
+    }
     return overrides
 
 
