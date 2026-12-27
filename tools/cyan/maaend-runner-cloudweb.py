@@ -706,15 +706,22 @@ def monitoring_navigation(resource):
     # 直到超时（cpp 日志 YOLO 'None' ×94、有效定位 0 次）。两处顶法：
     # 1. 完成守卫收紧为两个大世界 HUD 按钮同时命中——地图界面上
     #    RegionalDevelopmentButton 实测最高 0.334（阈值 0.8），误放行堵死；
-    # 2. 传送点击固定落在确认图标框中心（三轮匹配框均为 [1210,648,26,26]，
-    #    此前随机点落到框角 (1212,665) 未生效），且点击节点 next 超时
-    #    （失败的正是该节点）时经 on_error 重点一次，max_hit=3 有界。
+    # 2. 命中传送确认后点按钮内侧，避开右下角网络指示区。首墩实测还会
+    #    退到圆形主菜单；仅在此传送后的 InMenuList 命中时按一次 ESC，
+    #    仍须通过双 HUD 守卫才允许 Move，不能把关菜单当作传送成功。
     overrides['FloraObservationPointQuickTeleportDone'] = {
         'recognition': 'And',
         'all_of': ['ProtosyncMenuButton', 'RegionalDevelopmentButton'],
     }
+    overrides['CyanFloraCloseMenu'] = {
+        'recognition': 'And', 'all_of': ['InMenuList'],
+        'action': 'ClickKey', 'key': 27, 'max_hit': 1, 'post_delay': 800,
+        'next': ['FloraObservationPointQuickTeleportDone', '[JumpBack]SceneWaitLoadingExit'],
+    }
     overrides['FloraObservationPointQuickTeleport'] = {
-        'target': [1223, 661],
+        'target': [1140, 661],
+        'next': ['FloraObservationPointQuickTeleportDone', '[JumpBack]SceneWaitLoadingExit',
+                 'CyanFloraCloseMenu'],
         'on_error': ['FloraObservationPointQuickTeleport'],
         'max_hit': 3,
     }
