@@ -694,11 +694,25 @@
             "[JumpBack]GiftOperatorGoAheadContact"
         ]
     },
+    "GiftOperatorClickContact": {
+        "desc": "到达联络台后等画面稳定再 OCR 交互提示，避免运动未停时的帧误读",
+        "pre_wait_freezes": {
+            "target": [
+                722,
+                312,
+                550,
+                362
+            ],
+            "time": 200,
+            "timeout": 3000
+        }
+    },
     "GiftOperatorGoAheadContact": {
         "recognition": "And",
         "all_of": [
             "InDijiangWorld"
-        ]
+        ],
+        "max_hit": 9
     },
     "GiftOperatorTurnEast": {
         "desc": "呼叫干员后从联络台朝交互区短步接近，按实际站位修正向东的偏角",
