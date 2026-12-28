@@ -1,5 +1,11 @@
 # MaaEnd AI Agent 编码指南
 
+## 最高优先级 · Cyan 的表达与开发偏好
+
+禁止过度防御性编程。设计、实现、重构和代码审查都以实际需求和已有约定为准。外部输入在边界校验，内部直接用已验证的数据。不为假想场景叠加判空、重试、回退、兼容层或抽象。出错保留原始原因，修根因，不吞错或用默认值掩盖失败。
+
+禁止使用防御性话术。所有时间、所有场景都适用，包括聊天回复、进度汇报、项目文档、README、注释和交接记录。直接写事实、结论和行动；出错直接认错并说明修正。不预设质疑、不抢先辩解、不推责、不堆免责套话。影响判断的风险、限制和未验证项用具体事实说清。
+
 **MaaEnd** 是基于 [MaaFramework](https://github.com/MaaXYZ/MaaFramework) 的游戏自动化工具。Task（`assets/tasks/`）调用 Pipeline（`assets/resource/pipeline/`，JSON 低代码）里的节点执行；Pipeline 不便实现的识别或操作放在 `agent/go-service`（Go）或 `agent/cpp-algo`（C++）。`assets/interface.json` 定义任务列表、控制器和 Agent 启动项。
 
 规则以[编码规范](docs/zh_cn/developers/coding-standards.md)为准，按场景读对应 skill：Pipeline 读 [pipeline-guide](.agents/skills/pipeline-guide/SKILL.md)，Go 读 [go-service-guide](.agents/skills/go-service-guide/SKILL.md)，C++ 读 [cpp-algo-style](.agents/skills/cpp-algo-style/SKILL.md)，Markdown 读 [docs-guide](.agents/skills/docs-guide/SKILL.md)。有冲突时指出具体规则和可行替代，由用户决定。
