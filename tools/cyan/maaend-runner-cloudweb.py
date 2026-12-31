@@ -1090,7 +1090,12 @@ def run(args: argparse.Namespace, stack: ExitStack) -> int:
             # 每个任务开跑前再确保一次焦点：长任务中页面可能被其他操作
             # 抢焦点，构造时的一次确保覆盖不到后续任务。
             bridge.ensure_focus()
-        if args.cloudweb_view and entry == 'EnvironmentMonitoringMain':
+        if args.cloudweb_view and entry in (
+            'EnvironmentMonitoringMain',
+            # v3.8.0 起环境监测改走 Schedule 入口，导航覆盖两个入口都要注入，
+            # 否则 Schedule 入口会漏掉 CloudWeb 导航覆盖（升级评估 2027-01-01 定）。
+            'EnvironmentMonitoringSchedule',
+        ):
             override = {**monitoring_navigation(resource), **override}
         print(f"[{label}] running entry={entry} override_nodes={len(override)}", flush=True)
         job = tasker.post_task(entry, override)
